@@ -1,113 +1,54 @@
 # keel
 
-> Eigenständiger Fork von [phoc](https://gitlab.gnome.org/World/Phosh/phoc) (v0.59.0), Teil des [Omnipha](https://github.com/omnipha)-Systems. Herkunft, Lizenz und Credits: [DOWNSTREAM.md](DOWNSTREAM.md). Code und Binärnamen sind noch die Upstream-Namen.
+The Omnipha phone compositor, based on wlroots. Runs deck and its apps on Omnipha phones.
 
----
+Part of [Omnipha](https://github.com/omnipha): kernels and userspace for current phones, running Debian. keel is an independent fork of [phoc](https://gitlab.gnome.org/World/Phosh/phoc) (v0.59.0) and is developed here from now on. It is not affiliated with or endorsed by the upstream project.
 
-# Phone compositor
+keel is part of a three-repo set: [deck](https://github.com/omnipha/deck) (shell), keel (compositor), [rudder](https://github.com/omnipha/rudder) (on-screen keyboard).
 
-[![Code coverage](https://gitlab.gnome.org/World/Phosh/phoc/badges/main/coverage.svg)](https://gitlab.gnome.org/World/Phosh/phoc/-/commits/main)
+## Status
 
-[wlroots][1] based Phone compositor as used on the Librem5.
+- Imported from upstream v0.59.0 as a single commit, no code changes yet.
+- Source, binary and package names are still the upstream names (`phoc`); renaming is planned.
+- Origin, credits and deviations: [DOWNSTREAM.md](DOWNSTREAM.md).
 
-Phoc is pronounced like the English word fog.
-
-## Building Phoc
-
-### Dependencies
-
-On a Debian based system run:
+## Build
 
 ```sh
-    sudo apt-get -y install build-essential
-    sudo apt-get -y build-dep .
+sudo apt -y install build-essential
+sudo apt -y build-dep .
+meson setup _build
+meson compile -C _build
+xvfb-run meson test -C _build
 ```
 
-For an explicit list of dependencies check the `Build-Depends` entry in the
-[debian/control][2] file.
-
-### Building
-
-We use the meson (and thereby Ninja) build system for phoc. The quickest
-way to get going is to do the following:
+This expects system wlroots 0.20 (>= 0.20.2). To build wlroots from source instead:
 
 ```sh
-    meson setup _build
-    meson compile -C _build
-    meson install -C _build --skip-subprojects
+meson setup -Dembed-wlroots=enabled --default-library=static _build
 ```
 
-This assumes you have wlroots installed on your system. If you don't have that
-and/or want to build from source run:
+## Run
 
 ```sh
-    meson -Dembed-wlroots=enabled --default-library=static _build
-    meson compile -C _build
+./_build/run
 ```
 
-This will fetch a matching version of wlroots and build that as well.
+Configuration is via GSettings and `phoc.ini` (see `src/phoc.ini.example`). Debug with `G_MESSAGES_DEBUG=all` and `PHOC_DEBUG=help phoc`.
 
-## Running
+## Layout
 
-To run from the source tree use
+- `src/` compositor code, `protocols/` Wayland protocol XML, `data/` schemas, `debian/` packaging.
+- Requires meson >= 0.63.0.
 
-```sh
-    ./_build/run
-```
+## License
 
-### Test
+Mainly GPL-3.0-or-later. Individual files carry other licenses; see `LICENSES/` (GPL-3.0-or-later, LGPL-2.1-or-later, MIT), `.reuse/dep5` (per-file licenses), `debian/copyright`. Copyright notices in source files are unchanged.
 
-After making source changes run
+## Credits
 
-```sh
-    xvfb-run meson test -C _build
-```
+Based on the work of the Phosh authors and contributors (Purism SPC, the GNOME community and others).
 
-to see if anything broke.
+## Contributing
 
-## Configuration
-
-phoc's behaviour can be configured via `GSettings`. For your convenience,
-a set of scripts to manipulate config values is available in `helpers`
-directory.
-
-- `scale-to-fit` toggles automatic scaling of applications that don't fit
-  the screen. This setting is enabled per application using its reported
-  app-id. For instance, to enable scaling of GNOME Maps windows use:
-
-      ./tools/scale-to-fit org.gnome.Maps on
-
-- `auto-maximize` toggles automatic maximization of Wayland windows.
-  Disabling it allows windows to be resized and moved, which may be desired
-  when running phoc on desktop-like setups.
-
-      ./tools/auto-maximize off
-
-Outputs are configured via `phoc.ini` config file - see [`src/phoc.ini.example`][3]
-for more information.
-
-## Debugging
-
-phoc uses glib so the `G_MESSAGES_DEBUG` environment variable can be
-used to enable more log messages and `G_DEBUG` to assert on warnings
-and criticals. The log domains all start with `phoc-` and are usually
-`phoc-<sourcefile>`. All wlroots related messages are logged with
-`phoc-wlroots`.
-For more details on these environment variables, read the [documentation for GLib][4].
-
-There's also a `PHOC_DEBUG` environment variable to turn on some debugging
-features. Use `PHOC_DEBUG=help phoc` to see supported flags.
-
-## API docs
-
-API documentation is available at <https://world.pages.gitlab.gnome.org/Phosh/phoc/>
-
-## Getting in Touch
-
-- Issue tracker: <https://gitlab.gnome.org/World/Phosh/phoc/issues>
-- Matrix: <https://matrix.to/#/#phosh:phosh.mobi>
-
-[1]: https://gitlab.freedesktop.org/wlroots/
-[2]: debian/control
-[3]: src/phoc.ini.example
-[4]: https://docs.gtk.org/glib/running.html#environment-variables
+See [AGENTS.md](AGENTS.md) and the [org conventions](https://github.com/omnipha/.github). English only, one fix per PR, sign commits (`git commit -s`).
