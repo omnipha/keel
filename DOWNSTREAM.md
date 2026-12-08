@@ -15,6 +15,8 @@ The name Phosh belongs to the upstream project. This project is not affiliated w
 
 - README, `DOWNSTREAM.md`, `AGENTS.md` are Omnipha-specific.
 - `examples/wlls.c`: guard `PIDFD_GET_INFO` usage with `defined(PIDFD_GET_INFO)` so builds succeed against Linux < 6.13 headers (e.g. Debian trixie `linux-libc-dev` 6.12).
+- `subprojects/packagefiles/wlroots/0002-Allow-building-against-Debian-13-dependencies.patch` (via `subprojects/wlroots.wrap`): relaxes embedded wlroots 0.20.2 version checks for Debian 13 (`libdrm >= 2.4.124`, `xkbcommon >= 1.7.0`, `pixman-1 >= 0.43.0`), guards post-2.4.124 `DRM_FORMAT_*` entries and `PIXMAN_a16b16g16r16` (`>= 0.46.0`) behind preprocessor checks, and provides `"Compose"`/`"Kana"` fallback strings for `xkbcommon` 1.7.0.
+- Host chroot build recipe installs `wayland` 1.24.0 (`--prefix=/opt/omnipha`) and `wayland-protocols` 1.50 (`--prefix=/opt/omnipha`) ahead of pkg-config search paths for embedded wlroots 0.20.2.
 
 ## Following upstream
 
