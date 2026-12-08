@@ -56,7 +56,7 @@ typedef struct {
 static pid_t
 pidfd_get_pid (int32_t pidfd)
 {
-#if __linux__
+#if defined(__linux__) && defined(PIDFD_GET_INFO)
   struct pidfd_info info;
 
   if (ioctl (pidfd, PIDFD_GET_INFO, &info) < 0) {

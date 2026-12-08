@@ -13,8 +13,8 @@ The name Phosh belongs to the upstream project. This project is not affiliated w
 
 ## Deviations from upstream
 
-- README, `DOWNSTREAM.md`, `AGENTS.md` are Omnipha-specific; no code changes yet.
-- No functional code changes yet. Record every future deviation here.
+- README, `DOWNSTREAM.md`, `AGENTS.md` are Omnipha-specific.
+- `examples/wlls.c`: guard `PIDFD_GET_INFO` usage with `defined(PIDFD_GET_INFO)` so builds succeed against Linux < 6.13 headers (e.g. Debian trixie `linux-libc-dev` 6.12).
 
 ## Following upstream
 
