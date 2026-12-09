@@ -20,6 +20,7 @@ The name Phosh belongs to the upstream project. This project is not affiliated w
 - Coordinated rename (`omnipha/keel#1`):
   - Renamed Meson project (`keel`), compositor binary (`keel`), helper binary (`keel-outputs-states`), library (`libkeel`), `pkgdatadir` (`/share/keel`), dev scripts (`keel-dev`), config default (`keel.ini` with compatibility fallback to `phoc.ini`), manpages/docs, `.gitlab-ci.yml`, and Debian packaging (`Source: keel`, `Package: keel` with `Provides`/`Replaces`/`Conflicts: phoc`).
   - Kept unchanged for external ABI/API compatibility with Wayland/D-Bus clients, GSettings consumers, and internal code: D-Bus interface/name `mobi.phosh.Phoc.DebugControl`, desktop ID `mobi.phosh.Phoc.desktop` (with `Exec=@bindir@/keel`), GSettings schema IDs (`mobi.phosh.phoc`, `sm.puri.phoc`), Wayland protocol XMLs (`phoc-*`, `phosh-private`), debug env `PHOC_DEBUG`, C symbols (`Phoc*`/`phoc_*`), copyright/license headers, upstream URLs/credits, and upstream commit SHA.
+- `src/output-cutouts.c`: log missing `libgmobile` display panel entries via `g_debug` instead of `g_warning` (`omnipha/keel#6`).
 
 ## Following upstream
 
