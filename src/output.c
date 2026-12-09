@@ -2146,6 +2146,8 @@ phoc_output_is_builtin (PhocOutput *self)
     return TRUE;
   else if (g_str_has_prefix (name, "DPI-"))
     return TRUE;
+  else if (g_str_has_prefix (name, "Unknown-"))
+    return TRUE;
 
   if (G_UNLIKELY (phoc_server_check_debug_flags (server, PHOC_SERVER_DEBUG_FLAG_FAKE_BUILTIN))) {
     if (g_str_has_prefix (name, "WL-"))
