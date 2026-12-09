@@ -1,0 +1,271 @@
+diff --git a/meson.build b/meson.build
+index 41ce1ea..b1c17df 100644
+--- a/meson.build
++++ b/meson.build
+@@ -98,7 +98,7 @@ wayland_server = dependency('wayland-server',
+ )
+ 
+ drm = dependency('libdrm',
+-	version: '>=2.4.129',
++	version: '>=2.4.124',
+ 	fallback: 'libdrm',
+ 	default_options: [
+ 		'auto_features=disabled',
+@@ -106,7 +106,7 @@ drm = dependency('libdrm',
+ 	],
+ )
+ xkbcommon = dependency('xkbcommon',
+-	version: '>=1.8.0',
++	version: '>=1.7.0',
+ 	fallback: 'libxkbcommon',
+ 	default_options: [
+ 		'enable-tools=false',
+diff --git a/render/gles2/pixel_format.c b/render/gles2/pixel_format.c
+index fbc1138..0ff999f 100644
+--- a/render/gles2/pixel_format.c
++++ b/render/gles2/pixel_format.c
+@@ -70,11 +70,13 @@ static const struct wlr_gles2_pixel_format formats[] = {
+ 		.gl_format = GL_RGBA,
+ 		.gl_type = GL_UNSIGNED_INT_2_10_10_10_REV_EXT,
+ 	},
++#ifdef DRM_FORMAT_BGR161616F
+ 	{
+ 		.drm_format = DRM_FORMAT_BGR161616F,
+ 		.gl_format = GL_RGB,
+ 		.gl_type = GL_HALF_FLOAT_OES,
+ 	},
++#endif
+ 	{
+ 		.drm_format = DRM_FORMAT_XBGR16161616F,
+ 		.gl_format = GL_RGBA,
+@@ -85,12 +87,14 @@ static const struct wlr_gles2_pixel_format formats[] = {
+ 		.gl_format = GL_RGBA,
+ 		.gl_type = GL_HALF_FLOAT_OES,
+ 	},
++#ifdef DRM_FORMAT_BGR161616
+ 	{
+ 		.drm_format = DRM_FORMAT_BGR161616,
+ 		.gl_internalformat = GL_RGB16_EXT,
+ 		.gl_format = GL_RGB,
+ 		.gl_type = GL_UNSIGNED_SHORT,
+ 	},
++#endif
+ 	{
+ 		.drm_format = DRM_FORMAT_XBGR16161616,
+ 		.gl_internalformat = GL_RGBA16_EXT,
+diff --git a/render/pixel_format.c b/render/pixel_format.c
+index c60dd9d..d537778 100644
+--- a/render/pixel_format.c
++++ b/render/pixel_format.c
+@@ -44,26 +44,34 @@ static const struct wlr_pixel_format_info pixel_format_info[] = {
+ 		.drm_format = DRM_FORMAT_R8,
+ 		.bytes_per_block = 1,
+ 	},
++#ifdef DRM_FORMAT_R16F
+ 	{
+ 		.drm_format = DRM_FORMAT_R16F,
+ 		.bytes_per_block = 2,
+ 	},
++#endif
++#ifdef DRM_FORMAT_R32F
+ 	{
+ 		.drm_format = DRM_FORMAT_R32F,
+ 		.bytes_per_block = 4,
+ 	},
++#endif
+ 	{
+ 		.drm_format = DRM_FORMAT_GR88,
+ 		.bytes_per_block = 2,
+ 	},
++#ifdef DRM_FORMAT_GR1616F
+ 	{
+ 		.drm_format = DRM_FORMAT_GR1616F,
+ 		.bytes_per_block = 4,
+ 	},
++#endif
++#ifdef DRM_FORMAT_GR3232F
+ 	{
+ 		.drm_format = DRM_FORMAT_GR3232F,
+ 		.bytes_per_block = 8,
+ 	},
++#endif
+ 	{
+ 		.drm_format = DRM_FORMAT_RGB888,
+ 		.bytes_per_block = 3,
+@@ -72,18 +80,24 @@ static const struct wlr_pixel_format_info pixel_format_info[] = {
+ 		.drm_format = DRM_FORMAT_BGR888,
+ 		.bytes_per_block = 3,
+ 	},
++#ifdef DRM_FORMAT_BGR161616
+ 	{
+ 		.drm_format = DRM_FORMAT_BGR161616,
+ 		.bytes_per_block = 6,
+ 	},
++#endif
++#ifdef DRM_FORMAT_BGR161616F
+ 	{
+ 		.drm_format = DRM_FORMAT_BGR161616F,
+ 		.bytes_per_block = 6,
+ 	},
++#endif
++#ifdef DRM_FORMAT_BGR323232F
+ 	{
+ 		.drm_format = DRM_FORMAT_BGR323232F,
+ 		.bytes_per_block = 12,
+ 	},
++#endif
+ 	{
+ 		.drm_format = DRM_FORMAT_RGBX4444,
+ 		.bytes_per_block = 2,
+@@ -164,10 +178,12 @@ static const struct wlr_pixel_format_info pixel_format_info[] = {
+ 		.opaque_substitute = DRM_FORMAT_XBGR16161616F,
+ 		.bytes_per_block = 8,
+ 	},
++#ifdef DRM_FORMAT_ABGR32323232F
+ 	{
+ 		.drm_format = DRM_FORMAT_ABGR32323232F,
+ 		.bytes_per_block = 16,
+ 	},
++#endif
+ 	{
+ 		.drm_format = DRM_FORMAT_XBGR16161616,
+ 		.bytes_per_block = 8,
+@@ -327,6 +343,7 @@ bool pixel_format_is_ycbcr(uint32_t format) {
+ 	case DRM_FORMAT_P210:
+ 	case DRM_FORMAT_Q401:
+ 	case DRM_FORMAT_Q410:
++#ifdef DRM_FORMAT_S010
+ 	case DRM_FORMAT_S010:
+ 	case DRM_FORMAT_S012:
+ 	case DRM_FORMAT_S016:
+@@ -336,6 +353,7 @@ bool pixel_format_is_ycbcr(uint32_t format) {
+ 	case DRM_FORMAT_S410:
+ 	case DRM_FORMAT_S412:
+ 	case DRM_FORMAT_S416:
++#endif
+ 	case DRM_FORMAT_UYVY:
+ 	case DRM_FORMAT_VUY101010:
+ 	case DRM_FORMAT_VUY888:
+diff --git a/render/pixman/meson.build b/render/pixman/meson.build
+index dea96b0..0d8781d 100644
+--- a/render/pixman/meson.build
++++ b/render/pixman/meson.build
+@@ -1,4 +1,4 @@
+-pixman = dependency('pixman-1', version: '>=0.46.0')
++pixman = dependency('pixman-1', version: '>=0.43.0')
+ 
+ wlr_deps += pixman
+ 
+diff --git a/render/pixman/pixel_format.c b/render/pixman/pixel_format.c
+index c308a2b..e995e63 100644
+--- a/render/pixman/pixel_format.c
++++ b/render/pixman/pixel_format.c
+@@ -96,11 +96,13 @@ static const struct wlr_pixman_pixel_format formats[] = {
+ 		.drm_format = DRM_FORMAT_XBGR2101010,
+ 		.pixman_format = PIXMAN_x2b10g10r10,
+ 	},
++#if PIXMAN_VERSION >= PIXMAN_VERSION_ENCODE(0, 46, 0)
+ 	{
+ 		.drm_format = DRM_FORMAT_ABGR16161616,
+ 		.pixman_format = PIXMAN_a16b16g16r16,
+ 	},
+ #endif
++#endif
+ };
+ 
+ pixman_format_code_t get_pixman_format_from_drm(uint32_t fmt) {
+diff --git a/render/vulkan/pixel_format.c b/render/vulkan/pixel_format.c
+index 9b17d07..ff82845 100644
+--- a/render/vulkan/pixel_format.c
++++ b/render/vulkan/pixel_format.c
+@@ -17,27 +17,35 @@ static const struct wlr_vk_format formats[] = {
+ 		.vk = VK_FORMAT_R8_UNORM,
+ 		.vk_srgb = VK_FORMAT_R8_SRGB,
+ 	},
++#ifdef DRM_FORMAT_R16F
+ 	{
+ 		.drm = DRM_FORMAT_R16F,
+ 		.vk = VK_FORMAT_R16_SFLOAT,
+ 	},
++#endif
++#ifdef DRM_FORMAT_R32F
+ 	{
+ 		.drm = DRM_FORMAT_R32F,
+ 		.vk = VK_FORMAT_R32_SFLOAT,
+ 	},
++#endif
+ 	{
+ 		.drm = DRM_FORMAT_GR88,
+ 		.vk = VK_FORMAT_R8G8_UNORM,
+ 		.vk_srgb = VK_FORMAT_R8G8_SRGB,
+ 	},
++#ifdef DRM_FORMAT_GR1616F
+ 	{
+ 		.drm = DRM_FORMAT_GR1616F,
+ 		.vk = VK_FORMAT_R16G16_SFLOAT,
+ 	},
++#endif
++#ifdef DRM_FORMAT_GR3232F
+ 	{
+ 		.drm = DRM_FORMAT_GR3232F,
+ 		.vk = VK_FORMAT_R32G32_SFLOAT,
+ 	},
++#endif
+ 	{
+ 		.drm = DRM_FORMAT_RGB888,
+ 		.vk = VK_FORMAT_B8G8R8_UNORM,
+@@ -142,14 +150,18 @@ static const struct wlr_vk_format formats[] = {
+ 	// On little endian systems the memory representation of each channel
+ 	// matches the DRM formats'.
+ #if WLR_LITTLE_ENDIAN
++#ifdef DRM_FORMAT_BGR161616
+ 	{
+ 		.drm = DRM_FORMAT_BGR161616,
+ 		.vk = VK_FORMAT_R16G16B16_UNORM,
+ 	},
++#endif
++#ifdef DRM_FORMAT_BGR161616F
+ 	{
+ 		.drm = DRM_FORMAT_BGR161616F,
+ 		.vk = VK_FORMAT_R16G16B16_SFLOAT,
+ 	},
++#endif
+ 	{
+ 		.drm = DRM_FORMAT_ABGR16161616,
+ 		.vk = VK_FORMAT_R16G16B16A16_UNORM,
+@@ -166,14 +178,18 @@ static const struct wlr_vk_format formats[] = {
+ 		.drm = DRM_FORMAT_XBGR16161616F,
+ 		.vk = VK_FORMAT_R16G16B16A16_SFLOAT,
+ 	},
++#ifdef DRM_FORMAT_BGR323232F
+ 	{
+ 		.drm = DRM_FORMAT_BGR323232F,
+ 		.vk = VK_FORMAT_R32G32B32_SFLOAT,
+ 	},
++#endif
++#ifdef DRM_FORMAT_ABGR32323232F
+ 	{
+ 		.drm = DRM_FORMAT_ABGR32323232F,
+ 		.vk = VK_FORMAT_R32G32B32A32_SFLOAT,
+ 	},
++#endif
+ #endif
+ 
+ 	// YCbCr formats
+diff --git a/types/wlr_keyboard.c b/types/wlr_keyboard.c
+index adc705d..0516cb6 100644
+--- a/types/wlr_keyboard.c
++++ b/types/wlr_keyboard.c
+@@ -241,6 +241,12 @@ bool wlr_keyboard_set_keymap(struct wlr_keyboard *kb, struct xkb_keymap *keymap)
+ 	kb->keymap_size = keymap_size;
+ 	kb->keymap_fd = ro_fd;
+ 
++#ifndef XKB_LED_NAME_COMPOSE
++#define XKB_LED_NAME_COMPOSE "Compose"
++#endif
++#ifndef XKB_LED_NAME_KANA
++#define XKB_LED_NAME_KANA "Kana"
++#endif
+ 	const char *led_names[WLR_LED_COUNT] = {
+ 		XKB_LED_NAME_NUM,
+ 		XKB_LED_NAME_CAPS,
