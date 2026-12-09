@@ -219,12 +219,13 @@ handle_touch_down (struct wl_listener *listener, void *data)
   struct wlr_touch_down_event *event = data;
   PhocOutput *output = g_hash_table_lookup (desktop->input_output_map, event->touch->base.name);
 
+  phoc_seat_notify_activity (cursor->seat);
+
   if (output && !output->wlr_output->enabled) {
-    g_debug ("Touch event ignored since output '%s' is disabled.",
+    g_debug ("Touch down ignored since output '%s' is disabled (activity notified).",
              output->wlr_output->name);
     return;
   }
-  phoc_seat_notify_activity (cursor->seat);
   phoc_cursor_handle_touch_down (cursor, event);
 }
 
