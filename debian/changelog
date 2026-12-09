@@ -1,3 +1,11 @@
+keel (0.59.0-1omnipha7) trixie; urgency=medium
+
+  * Fix layer-surface configure timeout leaks, zero/disabled-output handling,
+    inert layer-shell-effects guards, and per-client output-management custom
+    modes across output disable/enable (Closes: #16, PRs #17-#20).
+
+ -- Omnipha Contributors <dev@omnipha.invalid>  Wed, 09 Dec 2026 21:35:59 +0100
+
 keel (0.59.0-1omnipha6) trixie; urgency=medium
 
   * Rebuild Debian 13 (trixie) arm64 package from updated main (0cc9af61b)
