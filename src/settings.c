@@ -315,12 +315,18 @@ phoc_config_new_from_file (const char *config_path)
   g_autoptr (GError) err = NULL;
   g_autoptr (GKeyFile) keyfile = g_key_file_new ();
   g_autofree char *path = g_strdup (config_path);
+  gboolean default_lookup = (path == NULL);
 
-  if (path == NULL) {
-    // get the config path from the current directory
+  if (default_lookup) {
+    // get the config path from the current directory (keel.ini first, fallback phoc.ini)
     char cwd[MAXPATHLEN];
     if (getcwd (cwd, sizeof(cwd)) != NULL) {
-      path = g_build_path ("/", cwd, "phoc.ini", NULL);
+      path = g_build_path ("/", cwd, "keel.ini", NULL);
+      if (!g_file_test (path, G_FILE_TEST_EXISTS)) {
+        g_autofree char *compat_path = g_build_path ("/", cwd, "phoc.ini", NULL);
+        if (g_file_test (compat_path, G_FILE_TEST_EXISTS))
+          path = g_steal_pointer (&compat_path);
+      }
     } else {
       g_critical ("could not get cwd");
       return NULL;

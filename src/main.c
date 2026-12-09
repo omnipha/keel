@@ -37,7 +37,7 @@ static GLogLevelFlags wlroots_info_log_level = G_LOG_LEVEL_INFO;
 G_NORETURN static void
 print_version (void)
 {
-  printf ("Phoc %s - Phone compositor\n", PHOC_VERSION);
+  printf ("Keel %s - Omnipha Wayland compositor\n", PHOC_VERSION);
   exit (0);
 }
 
@@ -142,7 +142,7 @@ main (int argc, char **argv)
 
   const GOptionEntry options [] = {
     {"config", 'C', 0, G_OPTION_ARG_STRING, &config_path,
-     "Path to the configuration file. (default: phoc.ini).", NULL},
+     "Path to the configuration file. (default: keel.ini, fallback: phoc.ini).", NULL},
     {"exec", 'E', 0, G_OPTION_ARG_STRING, &exec,
      "Command (session) that will be ran at startup", NULL},
     {"shell", 'S', 0, G_OPTION_ARG_NONE, &shell_mode,
@@ -160,7 +160,7 @@ main (int argc, char **argv)
     { NULL, 0, 0, G_OPTION_ARG_NONE, NULL, NULL, NULL }
   };
 
-  opt_context = g_option_context_new ("- A phone compositor");
+  opt_context = g_option_context_new ("- Omnipha Wayland compositor (keel)");
   g_option_context_add_main_entries (opt_context, options, NULL);
   if (!g_option_context_parse (opt_context, &argc, &argv, &err)) {
     g_warning ("%s", err->message);

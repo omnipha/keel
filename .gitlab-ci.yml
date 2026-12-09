@@ -168,8 +168,8 @@ build-gtkdoc:
     - 'echo "Build opts: ${BUILD_ARGS}"'
     - meson . _build $BUILD_ARGS
     - tools/doc-check _build
-    - test -f _build/doc/phoc-*/index.html
-    - mv _build/doc/phoc-*/ _reference/
+    - test -f _build/doc/keel-*/index.html
+    - mv _build/doc/keel-*/ _reference/
   artifacts:
     paths:
       - _reference
@@ -187,7 +187,7 @@ check-dist:
   extends: .phosh-check-dist
   image: ${DEBIAN_IMAGE}
   variables:
-    DEB_BUILD_PROFILES: 'pkg.phoc.embedwlroots'
+    DEB_BUILD_PROFILES: 'pkg.keel.embedwlroots'
     MESON_DIST_OPTIONS: --no-tests --include-subprojects
     MESON_OPTIONS: -Dembed-wlroots=enabled
 
@@ -267,14 +267,14 @@ package-deb-debian-forky:arm64:
   stage: package
   variables:
     PHOSH_DOCKER_IMAGE: debian:forky
-    DEB_BUILD_PROFILES: 'pkg.phoc.embedwlroots'
+    DEB_BUILD_PROFILES: 'pkg.keel.embedwlroots'
   extends: .phosh-build-debian-package
 
 package-deb-debian-forky:sanitizers:arm64:
   stage: package
   variables:
     PHOSH_DOCKER_IMAGE: debian:forky
-    DEB_BUILD_PROFILES: 'pkg.phoc.embedwlroots pkg.phoc.sanitizers'
+    DEB_BUILD_PROFILES: 'pkg.keel.embedwlroots pkg.keel.sanitizers'
   extends: .phosh-build-debian-package
   tags:
     - aarch64

@@ -1,17 +1,17 @@
-.. _phoc.gsettings(5):
+.. _keel.gsettings(5):
 
 ==============
-phoc.gsettings
+keel.gsettings
 ==============
 
 ----------------------
-Gsettings used by phoc
+Gsettings used by keel
 ----------------------
 
 DESCRIPTION
 -----------
 
-Phoc uses gsettings for most of its configuration. You can use the ``gsettings(1)`` command
+Keel uses gsettings for most of its configuration (keeping the ``mobi.phosh.phoc`` schema ID for ABI compatibility). You can use the ``gsettings(1)`` command
 to change them or to get details about the option. To get more details about an option use
 `gsettings describe`, e.g.:
 
@@ -24,7 +24,7 @@ These are the currently used gsettings schema and keys:
 GSettings
 ~~~~~~~~~
 
-These gsettings are used by ``phoc``:
+These gsettings are used by ``keel``:
 
 - `mobi.phosh.phoc`:
 
@@ -108,4 +108,4 @@ These gsettings are used by ``phoc``:
 See also
 --------
 
-``phoc(1)`` ``phoc.ini(5)`` ``gsettings(1)``
+``keel(1)`` ``keel.ini(5)`` ``gsettings(1)``

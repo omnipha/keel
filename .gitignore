@@ -4,7 +4,7 @@ wayland-*-protocol.*
 debian/.debhelper/
 debian/debhelper-build-stamp
 debian/files
-debian/phoc/
+debian/keel/
 debian/tmp
 debian/*.debhelper.log
 debian/*.substvars
@@ -12,7 +12,7 @@ obj-*/
 po/messages.mo
 po/missing
 po/notexist
-po/phoc.pot
+po/keel.pot
 subprojects/.wraplock
 subprojects/gmobile
 subprojects/gvdb

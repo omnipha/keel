@@ -17,6 +17,9 @@ The name Phosh belongs to the upstream project. This project is not affiliated w
 - `examples/wlls.c`: guard `PIDFD_GET_INFO` usage with `defined(PIDFD_GET_INFO)` so builds succeed against Linux < 6.13 headers (e.g. Debian trixie `linux-libc-dev` 6.12).
 - `subprojects/packagefiles/wlroots/0002-Allow-building-against-Debian-13-dependencies.patch` (via `subprojects/wlroots.wrap`): relaxes embedded wlroots 0.20.2 version checks for Debian 13 (`libdrm >= 2.4.124`, `xkbcommon >= 1.7.0`, `pixman-1 >= 0.43.0`), guards post-2.4.124 `DRM_FORMAT_*` entries and `PIXMAN_a16b16g16r16` (`>= 0.46.0`) behind preprocessor checks, and provides `"Compose"`/`"Kana"` fallback strings for `xkbcommon` 1.7.0.
 - Host chroot build recipe installs `wayland` 1.24.0 (`--prefix=/opt/omnipha`) and `wayland-protocols` 1.50 (`--prefix=/opt/omnipha`) ahead of pkg-config search paths for embedded wlroots 0.20.2.
+- Coordinated rename (`omnipha/keel#1`):
+  - Renamed Meson project (`keel`), compositor binary (`keel`), helper binary (`keel-outputs-states`), library (`libkeel`), `pkgdatadir` (`/share/keel`), dev scripts (`keel-dev`), config default (`keel.ini` with compatibility fallback to `phoc.ini`), manpages/docs, `.gitlab-ci.yml`, and Debian packaging (`Source: keel`, `Package: keel` with `Provides`/`Replaces`/`Conflicts: phoc`).
+  - Kept unchanged for external ABI/API compatibility with Wayland/D-Bus clients, GSettings consumers, and internal code: D-Bus interface/name `mobi.phosh.Phoc.DebugControl`, desktop ID `mobi.phosh.Phoc.desktop` (with `Exec=@bindir@/keel`), GSettings schema IDs (`mobi.phosh.phoc`, `sm.puri.phoc`), Wayland protocol XMLs (`phoc-*`, `phosh-private`), debug env `PHOC_DEBUG`, C symbols (`Phoc*`/`phoc_*`), copyright/license headers, upstream URLs/credits, and upstream commit SHA.
 
 ## Following upstream
 

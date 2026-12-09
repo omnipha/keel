@@ -1,4 +1,4 @@
-Source: phoc
+Source: keel
 Priority: optional
 Maintainer: Guido Günther <agx@sigxcpu.org>
 Uploaders: Sebastian Krzyszkowiak <sebastian.krzyszkowiak@puri.sm>
@@ -18,38 +18,38 @@ Build-Depends:
  pkgconf,
  wayland-protocols,
  libxcb1-dev,
- libwlroots-0.20-dev <!pkg.phoc.embedwlroots>,
+ libwlroots-0.20-dev <!pkg.keel.embedwlroots>,
  xwayland (>= 1.23.0),
 # For wlroots subproject build
- glslang-tools <pkg.phoc.embedwlroots>,
- hwdata <pkg.phoc.embedwlroots>,
- libcap-dev <pkg.phoc.embedwlroots>,
- liblcms2-dev <pkg.phoc.embedwlroots>,
- libdisplay-info-dev (>= 0.1.1) <pkg.phoc.embedwlroots>,
- libdrm-dev (>= 2.4.118) <pkg.phoc.embedwlroots>,
- libegl1-mesa-dev <pkg.phoc.embedwlroots>,
- libgbm-dev (>= 17.1.0) <pkg.phoc.embedwlroots>,
- libgles2-mesa-dev <pkg.phoc.embedwlroots>,
- libliftoff-dev (>= 0.4.1) <pkg.phoc.embedwlroots>,
- libpng-dev <pkg.phoc.embedwlroots>,
- libseat-dev <pkg.phoc.embedwlroots>,
- libsystemd-dev <pkg.phoc.embedwlroots>,
- libvulkan-dev <pkg.phoc.embedwlroots>,
- libx11-xcb-dev <pkg.phoc.embedwlroots>,
- libxcb-composite0-dev <pkg.phoc.embedwlroots>,
- libxcb-errors-dev <pkg.phoc.embedwlroots>,
- libxcb-ewmh-dev <pkg.phoc.embedwlroots>,
- libxcb-icccm4-dev <pkg.phoc.embedwlroots>,
- libxcb-image0-dev <pkg.phoc.embedwlroots>,
- libxcb-render0-dev <pkg.phoc.embedwlroots>,
- libxcb-res0-dev <pkg.phoc.embedwlroots>,
- libxcb-xfixes0-dev <pkg.phoc.embedwlroots>,
- libxcb-xinput-dev <pkg.phoc.embedwlroots>,
- libxcb-dri3-dev <pkg.phoc.embedwlroots>,
- libxcb-present-dev <pkg.phoc.embedwlroots>,
- libxcb-render0-dev <pkg.phoc.embedwlroots>,
- libxcb-render-util0-dev <pkg.phoc.embedwlroots>,
- libxcb-shm0-dev <pkg.phoc.embedwlroots>,
+ glslang-tools <pkg.keel.embedwlroots>,
+ hwdata <pkg.keel.embedwlroots>,
+ libcap-dev <pkg.keel.embedwlroots>,
+ liblcms2-dev <pkg.keel.embedwlroots>,
+ libdisplay-info-dev (>= 0.1.1) <pkg.keel.embedwlroots>,
+ libdrm-dev (>= 2.4.118) <pkg.keel.embedwlroots>,
+ libegl1-mesa-dev <pkg.keel.embedwlroots>,
+ libgbm-dev (>= 17.1.0) <pkg.keel.embedwlroots>,
+ libgles2-mesa-dev <pkg.keel.embedwlroots>,
+ libliftoff-dev (>= 0.4.1) <pkg.keel.embedwlroots>,
+ libpng-dev <pkg.keel.embedwlroots>,
+ libseat-dev <pkg.keel.embedwlroots>,
+ libsystemd-dev <pkg.keel.embedwlroots>,
+ libvulkan-dev <pkg.keel.embedwlroots>,
+ libx11-xcb-dev <pkg.keel.embedwlroots>,
+ libxcb-composite0-dev <pkg.keel.embedwlroots>,
+ libxcb-errors-dev <pkg.keel.embedwlroots>,
+ libxcb-ewmh-dev <pkg.keel.embedwlroots>,
+ libxcb-icccm4-dev <pkg.keel.embedwlroots>,
+ libxcb-image0-dev <pkg.keel.embedwlroots>,
+ libxcb-render0-dev <pkg.keel.embedwlroots>,
+ libxcb-res0-dev <pkg.keel.embedwlroots>,
+ libxcb-xfixes0-dev <pkg.keel.embedwlroots>,
+ libxcb-xinput-dev <pkg.keel.embedwlroots>,
+ libxcb-dri3-dev <pkg.keel.embedwlroots>,
+ libxcb-present-dev <pkg.keel.embedwlroots>,
+ libxcb-render0-dev <pkg.keel.embedwlroots>,
+ libxcb-render-util0-dev <pkg.keel.embedwlroots>,
+ libxcb-shm0-dev <pkg.keel.embedwlroots>,
 # Needed to build the doc
  libgirepository1.0-dev:native <!nodoc>,
  python3-docutils <!nodoc>,
@@ -65,25 +65,28 @@ Build-Depends:
  xvfb <!nocheck>,
  xauth <!nocheck>,
 # Tracing
- systemtap-sdt-dev <pkg.phoc.trace>,
+ systemtap-sdt-dev <pkg.keel.trace>,
 Standards-Version: 4.6.2
 Section: x11
-Homepage: https://gitlab.gnome.org/World/Phosh/phoc
+Homepage: https://github.com/omnipha/keel
 Rules-Requires-Root: no
 
-Package: phoc
+Package: keel
 Architecture: any
 Depends:
  ${misc:Depends},
  ${shlibs:Depends},
  gsettings-desktop-schemas,
  mutter-common,
-Recommends: phosh
+Recommends: deck | phosh
+Provides: phoc
+Replaces: phoc
+Conflicts: phoc
 Breaks:
  phog (<< 0.1.6~),
  phosh (<< 0.34.0~),
-Description: Wayland compositor for mobile phones
- Tiny wayland compositor based on wlroots for use on mobile phones like the
- Librem 5.
+Description: Omnipha Wayland compositor for mobile phones (keel)
+ Tiny wayland compositor based on wlroots for use on mobile phones, forked
+ from phoc.
  .
- You likely want to use Phosh (the phone shell) with it.
+ You likely want to use deck (or phosh) with it.

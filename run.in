@@ -10,4 +10,4 @@ export WLR_BACKENDS
 
 export GSETTINGS_SCHEMA_DIR="${ABS_BUILDDIR}/data"
 set -x
-exec "${ABS_BUILDDIR}/src/phoc" "$@"
+exec "${ABS_BUILDDIR}/src/keel" "$@"

@@ -36,12 +36,12 @@ if desktop_utils.found()
 endif
 
 devconf = configuration_data()
-devconf.set('compositor', meson.project_build_root() / 'src' / 'phoc')
-devconf.set('devscript', meson.current_build_dir() / 'phoc-dev')
-devconf.set('devconfig', meson.current_source_dir() / 'phoc-dev.ini')
+devconf.set('compositor', meson.project_build_root() / 'src' / 'keel')
+devconf.set('devscript', meson.current_build_dir() / 'keel-dev')
+devconf.set('devconfig', meson.current_source_dir() / 'keel-dev.ini')
 devconf.set('devuid', get_option('dev-uid'))
 devconf.set('version', meson.project_version())
 
-configure_file(input: 'phoc-dev.in', output: 'phoc-dev', configuration: devconf)
+configure_file(input: 'keel-dev.in', output: 'keel-dev', configuration: devconf)
 
-configure_file(input: 'phoc-dev.service.in', output: 'phoc-dev.service', configuration: devconf)
+configure_file(input: 'keel-dev.service.in', output: 'keel-dev.service', configuration: devconf)
