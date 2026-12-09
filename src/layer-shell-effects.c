@@ -155,13 +155,11 @@ handle_draggable_layer_surface_set_margins (struct wl_client   *client,
 {
   PhocDraggableLayerSurface *drag_surface = wl_resource_get_user_data (resource);
 
-  g_assert (drag_surface);
+  if (!drag_surface || !drag_surface->layer_surface)
+    return;
 
   g_debug ("Draggable Layer surface margins for %p: %d,%d", drag_surface,
            margin_folded, margin_unfolded);
-
-  if (drag_surface->layer_surface == NULL)
-    return;
 
   if (margin_unfolded <= margin_folded) {
     wl_resource_post_error (resource, ZPHOC_LAYER_SHELL_EFFECTS_V1_ERROR_BAD_MARGIN,
@@ -196,10 +194,10 @@ handle_draggable_layer_surface_set_exclusive (struct wl_client   *client,
 {
   PhocDraggableLayerSurface *drag_surface = wl_resource_get_user_data (resource);
 
-  g_assert (drag_surface);
-  g_debug ("Draggable Layer surface exclusive for %p: %u", drag_surface, exclusive);
-  if (drag_surface->layer_surface == NULL)
+  if (!drag_surface || !drag_surface->layer_surface)
     return;
+
+  g_debug ("Draggable Layer surface exclusive for %p: %u", drag_surface, exclusive);
 
   drag_surface->pending.exclusive = exclusive;
 }
@@ -213,11 +211,11 @@ handle_draggable_layer_surface_set_threshold (struct wl_client   *client,
   PhocDraggableLayerSurface *drag_surface = wl_resource_get_user_data (resource);
   double threshold;
 
-  g_assert (drag_surface);
+  if (!drag_surface || !drag_surface->layer_surface)
+    return;
+
   threshold = wl_fixed_to_double (threshold_f);
   g_debug ("Draggable Layer surface threshold for %p: %f", drag_surface, threshold);
-  if (drag_surface->layer_surface == NULL)
-    return;
 
   threshold = MIN (threshold, 1.0);
   threshold = MAX (threshold, 0.0);
@@ -233,10 +231,10 @@ handle_draggable_layer_surface_set_drag_mode (struct wl_client   *client,
 {
   PhocDraggableLayerSurface *drag_surface = wl_resource_get_user_data (resource);
 
-  g_assert (drag_surface);
-  g_debug ("Draggable Layer surface drag-mode for %p: %d", drag_surface, drag_mode);
-  if (drag_surface->layer_surface == NULL)
+  if (!drag_surface || !drag_surface->layer_surface)
     return;
+
+  g_debug ("Draggable Layer surface drag-mode for %p: %d", drag_surface, drag_mode);
 
   drag_surface->pending.drag_mode = drag_mode;
 }
@@ -249,10 +247,10 @@ handle_draggable_layer_surface_set_drag_handle (struct wl_client   *client,
 {
   PhocDraggableLayerSurface *drag_surface = wl_resource_get_user_data (resource);
 
-  g_assert (drag_surface);
-  g_debug ("Draggable Layer surface drag-handle for %p: %d", drag_surface, drag_handle);
-  if (drag_surface->layer_surface == NULL)
+  if (!drag_surface || !drag_surface->layer_surface)
     return;
+
+  g_debug ("Draggable Layer surface drag-handle for %p: %d", drag_surface, drag_handle);
 
   drag_surface->pending.drag_handle = drag_handle;
 }
@@ -266,8 +264,7 @@ handle_draggable_layer_surface_set_state (struct wl_client *client,
   PhocDraggableLayerSurface *drag_surface = wl_resource_get_user_data (resource);
   PhocAnimDir dir;
 
-  g_assert (drag_surface);
-  if (drag_surface->layer_surface == NULL)
+  if (!drag_surface || !drag_surface->layer_surface)
     return;
 
   switch (state) {
@@ -307,16 +304,15 @@ handle_alpha_layer_surface_set_alpha (struct wl_client   *client,
   PhocAlphaLayerSurface *alpha_surface = wl_resource_get_user_data (resource);
   double alpha;
 
-  g_assert (alpha_surface);
+  if (!alpha_surface || !alpha_surface->layer_surface)
+    return;
+
   alpha = wl_fixed_to_double (alpha_f);
 
   alpha = MIN (1.0, alpha);
   alpha = MAX (0.0, alpha);
 
   g_debug ("Alpha Layer surface alpha for %p: alpha: %f", alpha_surface, alpha);
-
-  if (alpha_surface->layer_surface == NULL)
-    return;
 
   alpha_surface->pending = alpha;
 }
@@ -337,18 +333,12 @@ handle_stacked_layer_surface_stack_above (struct wl_client   *client,
   PhocStackedLayerSurface *stacked_surface = wl_resource_get_user_data (resource);
   struct wlr_layer_surface_v1 *wlr_layer_surface;
 
-  g_assert (stacked_surface);
-
-  if (!stacked_surface->layer_surface)
+  if (!stacked_surface || !stacked_surface->layer_surface)
     return;
 
   wlr_layer_surface = wlr_layer_surface_v1_from_resource (surface_resource);
-  if (!wlr_layer_surface) {
-    wl_resource_post_error (resource,
-                            ZPHOC_LAYER_SHELL_EFFECTS_V1_STACK_ERROR_INVALID_SURFACE,
-                            "Layer surface not yet committed");
+  if (!wlr_layer_surface)
     return;
-  }
 
   if (!wlr_layer_surface->data) {
     wl_resource_post_error (resource,
@@ -370,18 +360,12 @@ handle_stacked_layer_surface_stack_below (struct wl_client   *client,
   PhocStackedLayerSurface *stacked_surface = wl_resource_get_user_data (resource);
   struct wlr_layer_surface_v1 *wlr_layer_surface;
 
-  g_assert (stacked_surface);
-
-  if (!stacked_surface->layer_surface)
+  if (!stacked_surface || !stacked_surface->layer_surface)
     return;
 
   wlr_layer_surface = wlr_layer_surface_v1_from_resource (surface_resource);
-  if (!wlr_layer_surface) {
-    wl_resource_post_error (resource,
-                            ZPHOC_LAYER_SHELL_EFFECTS_V1_STACK_ERROR_INVALID_SURFACE,
-                            "Layer surface not yet committed");
+  if (!wlr_layer_surface)
     return;
-  }
 
   if (!wlr_layer_surface->data) {
     wl_resource_post_error (resource,
@@ -758,12 +742,26 @@ handle_get_draggable_layer_surface (struct wl_client   *client,
   self = phoc_layer_shell_effects_from_resource (layer_shell_effects_resource);
   g_assert (PHOC_IS_LAYER_SHELL_EFFECTS (self));
   wlr_layer_surface = wlr_layer_surface_v1_from_resource (layer_surface_resource);
+  version = wl_resource_get_version (layer_shell_effects_resource);
+
+  if (!wlr_layer_surface) {
+    struct wl_resource *resource = wl_resource_create (client,
+                                                       &zphoc_draggable_layer_surface_v1_interface,
+                                                       version,
+                                                       id);
+    if (!resource) {
+      wl_client_post_no_memory (client);
+      return;
+    }
+    wl_resource_set_implementation (resource, &draggable_layer_surface_v1_impl, NULL, NULL);
+    return;
+  }
+
   wlr_surface = wlr_layer_surface->surface;
   g_assert (wlr_surface);
 
   drag_surface = g_new0 (PhocDraggableLayerSurface, 1);
 
-  version = wl_resource_get_version (layer_shell_effects_resource);
   drag_surface->layer_shell_effects = self;
   drag_surface->resource = wl_resource_create (client,
                                                &zphoc_draggable_layer_surface_v1_interface,
@@ -819,6 +817,21 @@ handle_get_alpha_layer_surface (struct wl_client   *client,
   self = phoc_layer_shell_effects_from_resource (layer_shell_effects_resource);
   g_assert (PHOC_IS_LAYER_SHELL_EFFECTS (self));
   wlr_layer_surface = wlr_layer_surface_v1_from_resource (layer_surface_resource);
+  version = wl_resource_get_version (layer_shell_effects_resource);
+
+  if (!wlr_layer_surface) {
+    struct wl_resource *resource = wl_resource_create (client,
+                                                       &zphoc_alpha_layer_surface_v1_interface,
+                                                       version,
+                                                       id);
+    if (!resource) {
+      wl_client_post_no_memory (client);
+      return;
+    }
+    wl_resource_set_implementation (resource, &alpha_layer_surface_v1_impl, NULL, NULL);
+    return;
+  }
+
   wlr_surface = wlr_layer_surface->surface;
   g_assert (wlr_surface);
 
@@ -831,7 +844,6 @@ handle_get_alpha_layer_surface (struct wl_client   *client,
 
   alpha_surface = g_new0 (PhocAlphaLayerSurface, 1);
 
-  version = wl_resource_get_version (layer_shell_effects_resource);
   alpha_surface->layer_shell_effects = self;
   alpha_surface->resource = wl_resource_create (client,
                                                 &zphoc_alpha_layer_surface_v1_interface,
@@ -880,6 +892,21 @@ handle_get_stacked_layer_surface (struct wl_client   *client,
   self = phoc_layer_shell_effects_from_resource (layer_shell_effects_resource);
   g_assert (PHOC_IS_LAYER_SHELL_EFFECTS (self));
   wlr_layer_surface = wlr_layer_surface_v1_from_resource (layer_surface_resource);
+  version = wl_resource_get_version (layer_shell_effects_resource);
+
+  if (!wlr_layer_surface) {
+    struct wl_resource *resource = wl_resource_create (client,
+                                                       &zphoc_stacked_layer_surface_v1_interface,
+                                                       version,
+                                                       id);
+    if (!resource) {
+      wl_client_post_no_memory (client);
+      return;
+    }
+    wl_resource_set_implementation (resource, &stacked_layer_surface_v1_impl, NULL, NULL);
+    return;
+  }
+
   wlr_surface = wlr_layer_surface->surface;
   g_assert (wlr_surface);
 
@@ -892,7 +919,6 @@ handle_get_stacked_layer_surface (struct wl_client   *client,
 
   stacked_surface = g_new0 (PhocStackedLayerSurface, 1);
 
-  version = wl_resource_get_version (layer_shell_effects_resource);
   stacked_surface->layer_shell_effects = self;
   stacked_surface->resource = wl_resource_create (client,
                                                  &zphoc_stacked_layer_surface_v1_interface,
