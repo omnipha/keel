@@ -231,7 +231,7 @@ handle_surface_commit (struct wl_listener *listener, void *data)
   struct wlr_box old_geo = self->geo;
 
   bool layer_changed = false;
-  if (wlr_layer_surface->current.committed != 0) {
+  if (wlr_layer_surface->initial_commit || wlr_layer_surface->current.committed != 0) {
     layer_changed = self->layer != wlr_layer_surface->current.layer;
 
     /* Invalidate the layer the surface previously belonged to */

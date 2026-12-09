@@ -8,6 +8,8 @@
 
 #include "testlib.h"
 #include "layout-transaction.h"
+#include "desktop.h"
+#include "output.h"
 
 #include <wayland-client-protocol.h>
 
@@ -507,6 +509,121 @@ test_layer_shell_pending_configure_cleanup (void)
 }
 
 
+static gboolean
+test_client_layer_shell_zero_output_prepare (PhocServer *server, gpointer data)
+{
+  PhocDesktop *desktop = phoc_server_get_desktop (server);
+  PhocOutput *output;
+
+  wl_list_for_each (output, &desktop->outputs, link) {
+    struct wlr_output_state pending;
+
+    wlr_output_state_init (&pending);
+    wlr_output_state_set_enabled (&pending, false);
+    wlr_output_layout_remove (desktop->layout, output->wlr_output);
+    wlr_output_commit_state (output->wlr_output, &pending);
+    wlr_output_state_finish (&pending);
+  }
+
+  return TRUE;
+}
+
+
+static void
+zero_output_layer_surface_closed (void                         *data,
+                                  struct zwlr_layer_surface_v1 *surface)
+{
+  gboolean *closed = data;
+
+  *closed = TRUE;
+  zwlr_layer_surface_v1_destroy (surface);
+}
+
+
+static const struct zwlr_layer_surface_v1_listener zero_output_listener = {
+  .configure = layer_surface_configure,
+  .closed = zero_output_layer_surface_closed,
+};
+
+
+static gboolean
+test_client_layer_shell_zero_output (PhocTestClientGlobals *globals, gpointer data)
+{
+  struct wl_surface *wl_surface;
+  struct zwlr_layer_surface_v1 *layer_surface;
+  gboolean closed = FALSE;
+
+  wl_surface = wl_compositor_create_surface (globals->compositor);
+  g_assert_nonnull (wl_surface);
+
+  layer_surface = zwlr_layer_shell_v1_get_layer_surface (globals->layer_shell,
+                                                         wl_surface,
+                                                         NULL,
+                                                         ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY,
+                                                         "phoc-test-zero-output");
+  g_assert_nonnull (layer_surface);
+  zwlr_layer_surface_v1_add_listener (layer_surface, &zero_output_listener, &closed);
+  wl_display_roundtrip (globals->display);
+  g_assert_true (closed);
+
+  wl_surface_destroy (wl_surface);
+  return TRUE;
+}
+
+
+static void
+test_layer_shell_zero_output (void)
+{
+  PhocTestClientIface iface = {
+    .server_prepare = test_client_layer_shell_zero_output_prepare,
+    .client_run = test_client_layer_shell_zero_output,
+  };
+
+  phoc_test_client_run (TEST_PHOC_CLIENT_TIMEOUT, &iface, NULL);
+}
+
+
+static gboolean
+test_client_layer_shell_remap_after_unmap (PhocTestClientGlobals *globals, gpointer data)
+{
+  PhocTestLayerSurface *ls;
+
+  ls = phoc_test_layer_surface_new (globals, WIDTH, HEIGHT,
+                                    PHOC_TEST_OPAQUE | PHOC_TEST_GREEN,
+                                    ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP, 0);
+  g_assert_nonnull (ls);
+
+  /* Unmap via NULL buffer commit; wlroots resets configured/initialized */
+  wl_surface_attach (ls->wl_surface, NULL, 0, 0);
+  wl_surface_commit (ls->wl_surface);
+  wl_display_roundtrip (globals->display);
+
+  /* Initial commit again with the same size must trigger a new configure */
+  ls->configured = FALSE;
+  wl_surface_commit (ls->wl_surface);
+  wl_display_roundtrip (globals->display);
+  g_assert_true (ls->configured);
+
+  /* Committing a buffer must now succeed without a protocol error */
+  wl_surface_attach (ls->wl_surface, ls->buffer.wl_buffer, 0, 0);
+  wl_surface_damage (ls->wl_surface, 0, 0, ls->width, ls->height);
+  wl_surface_commit (ls->wl_surface);
+  g_assert_cmpint (wl_display_roundtrip (globals->display), !=, -1);
+
+  phoc_test_layer_surface_free (ls);
+  return TRUE;
+}
+
+
+static void
+test_layer_shell_remap_after_unmap (void)
+{
+  PhocTestClientIface iface = { .client_run = test_client_layer_shell_remap_after_unmap };
+
+  phoc_test_client_run (TEST_PHOC_CLIENT_TIMEOUT, &iface, NULL);
+}
+
+
 int
 main (int argc, char *argv[])
 {
@@ -518,6 +635,8 @@ main (int argc, char *argv[])
   PHOC_TEST_ADD ("/phoc/layer-shell/popup", test_layer_shell_popup);
   PHOC_TEST_ADD ("/phoc/layer-shell/pending_configure_cleanup",
                  test_layer_shell_pending_configure_cleanup);
+  PHOC_TEST_ADD ("/phoc/layer-shell/zero_output", test_layer_shell_zero_output);
+  PHOC_TEST_ADD ("/phoc/layer-shell/remap_after_unmap", test_layer_shell_remap_after_unmap);
 
   return g_test_run ();
 }

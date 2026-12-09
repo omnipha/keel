@@ -717,12 +717,16 @@ phoc_output_handle_commit (struct wl_listener *listener, void *data)
   PhocDesktop *desktop = phoc_server_get_desktop (phoc_server_get_default ());
   struct wlr_output_event_commit *event = data;
 
-  if (event->state->committed & (WLR_OUTPUT_STATE_MODE |
-                                 WLR_OUTPUT_STATE_SCALE |
-                                 WLR_OUTPUT_STATE_TRANSFORM)) {
+  if (self->wlr_output->enabled &&
+      (event->state->committed & (WLR_OUTPUT_STATE_ENABLED |
+                                  WLR_OUTPUT_STATE_MODE |
+                                  WLR_OUTPUT_STATE_SCALE |
+                                  WLR_OUTPUT_STATE_TRANSFORM))) {
     gboolean configure_sent;
 
     configure_sent = phoc_layer_shell_arrange (self);
+    if (event->state->committed & WLR_OUTPUT_STATE_ENABLED)
+      phoc_layer_shell_update_focus ();
     /* The arranging of the layer surfaces will kick of a transaction,
      * dim screen until this finished to avoid flickering */
     if (configure_sent &&
@@ -1943,7 +1947,7 @@ phoc_output_config_head_to_output_config (PhocOutput                            
   PhocOutputConfig *oc = phoc_output_config_new (phoc_output_get_identifier (self));
 
   oc->enable = TRUE;
-  if (head->state.mode && head->state.mode->preferred) {
+  if (head->state.mode) {
     oc->mode.width = head->state.mode->width;
     oc->mode.height = head->state.mode->height;
     oc->mode.refresh_rate = head->state.mode->refresh / 1000.0;

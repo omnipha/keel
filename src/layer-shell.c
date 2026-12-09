@@ -214,7 +214,9 @@ arrange_layer (PhocOutput                     *output,
                        state->margin.bottom, state->margin.left);
     }
 
-    if (box.width != old_geo.width || box.height != old_geo.height) {
+    if (wlr_layer_surface->initialized &&
+        (box.width != old_geo.width || box.height != old_geo.height ||
+         !wlr_layer_surface->configured)) {
       phoc_layer_surface_send_configure (layer_surface);
       sent_configure = TRUE;
     }
@@ -285,6 +287,9 @@ phoc_layer_shell_arrange (PhocOutput *output)
     ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM,
     ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND
   };
+
+  if (!output->wlr_output->enabled)
+    return FALSE;
 
   /*
    * Whenever we rearrange layers we need to check for the OSK's layer as
@@ -405,8 +410,11 @@ phoc_handle_layer_shell_surface (struct wl_listener *listener, void *data)
                                                              cursor->cursor->x,
                                                              cursor->cursor->y);
     if (!output) {
-      g_critical ("Couldn't find output at (%.0f,%.0f)", cursor->cursor->x, cursor->cursor->y);
       output = wlr_output_layout_get_center_output (desktop->layout);
+      if (output)
+        g_critical ("Couldn't find output at (%.0f,%.0f)", cursor->cursor->x, cursor->cursor->y);
+      else
+        g_debug ("No output available for new layer surface");
     }
     if (output) {
       wlr_layer_surface->output = output;
@@ -414,6 +422,12 @@ phoc_handle_layer_shell_surface (struct wl_listener *listener, void *data)
       wlr_layer_surface_v1_destroy (wlr_layer_surface);
       return;
     }
+  } else if (!wlr_layer_surface->output->data ||
+             (!wlr_layer_surface->output->enabled &&
+              !wlr_output_layout_get (desktop->layout, wlr_layer_surface->output))) {
+    g_debug ("Closing new layer surface for inert or disabled unpositioned output");
+    wlr_layer_surface_v1_destroy (wlr_layer_surface);
+    return;
   }
 
   self = phoc_layer_surface_new (wlr_layer_surface);
