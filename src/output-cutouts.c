@@ -99,7 +99,7 @@ output_cutouts_set_compatibles (PhocOutputCutouts *self, const char *const *comp
   panel = gm_device_info_get_display_panel (info);
 
   if (panel == NULL) {
-    g_warning ("No panel found for compatibles");
+    g_debug ("No panel found for compatibles");
     return;
   }
 
