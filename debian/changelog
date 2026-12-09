@@ -1,3 +1,12 @@
+keel (0.59.0-1omnipha4) trixie; urgency=medium
+
+  * Include /usr/share/dpkg/architecture.mk in debian/rules so
+    DEB_HOST_MULTIARCH is always defined (fixing /usr/lib//keel RUNPATH
+    when configure runs outside dpkg-buildpackage) and skip test targets
+    under DEB_BUILD_OPTIONS=nocheck.
+
+ -- Omnipha Contributors <dev@omnipha.invalid>  Wed, 09 Dec 2026 15:20:00 +0100
+
 keel (0.59.0-1omnipha3) trixie; urgency=medium
 
   * Rebuild Debian 13 (trixie) arm64 packages from updated main including

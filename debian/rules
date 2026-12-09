@@ -1,8 +1,14 @@
 #!/usr/bin/make -f
 
+include /usr/share/dpkg/architecture.mk
+
 export DEB_BUILD_MAINT_OPTIONS = hardening=+all
 
 MESON_OPTS=--wrap-mode=default
+
+ifneq ($(filter nocheck,$(DEB_BUILD_OPTIONS)),)
+    MESON_OPTS += -Dtests=false
+endif
 
 ifeq ($(filter nodoc,$(DEB_BUILD_PROFILES)),)
     MESON_OPTS += -Dman=true
