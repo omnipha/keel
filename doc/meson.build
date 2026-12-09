@@ -6,7 +6,7 @@ if get_option('gtk_doc')
   toml_data.set('VERSION', meson.project_version())
   toml_data.set('CONTENT_FILES', '",\n  "'.join(expand_content_md_files))
 
-  phoc_toml = configure_file(input: 'phoc.toml.in', output: 'phoc.toml', configuration: toml_data)
+  phoc_toml = configure_file(input: 'keel.toml.in', output: 'keel.toml', configuration: toml_data)
 
   dependency(
     'gi-docgen',
@@ -21,9 +21,9 @@ if get_option('gtk_doc')
   docs_dir = datadir / 'doc'
 
   custom_target(
-    'phoc-doc',
+    'keel-doc',
     input: [phoc_toml, phoc_gir[0]],
-    output: 'phoc-0',
+    output: 'keel-0',
     command: [
       gidocgen,
       'generate',
@@ -45,7 +45,7 @@ if get_option('gtk_doc')
 endif
 
 if get_option('man')
-  manpages = [['phoc', 1], ['phoc-outputs-states', 1], ['phoc.gsettings', 5], ['phoc.ini', 5]]
+  manpages = [['keel', 1], ['keel-outputs-states', 1], ['keel.gsettings', 5], ['keel.ini', 5]]
 
   rst2man = find_program('rst2man', 'rst2man.py', required: false)
   rst2man_flags = ['--syntax-highlight=none']

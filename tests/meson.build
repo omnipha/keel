@@ -27,7 +27,7 @@ test_env.set('ASAN_OPTIONS', 'fast_unwind_on_malloc=0')
 #test_env.set('ASAN_OPTIONS', 'fast_unwind_on_malloc=0:disable_coredump=0:unmap_shadow_on_exit=1:abort_on_error=1')
 
 test_cflags = [
-  '-DTEST_PHOC_INI="@0@/phoc.ini"'.format(meson.current_source_dir()),
+  '-DTEST_PHOC_INI="@0@/keel.ini"'.format(meson.current_source_dir()),
   '-DTEST_PHOC_CLIENT_TIMEOUT=10',
 ]
 

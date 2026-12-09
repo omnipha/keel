@@ -1,5 +1,5 @@
 project(
-  'phoc',
+  'keel',
   'c',
   version: '0.59.0',
   license: 'GPLv3+',

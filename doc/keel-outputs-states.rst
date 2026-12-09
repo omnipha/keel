@@ -1,27 +1,27 @@
-.. _phoc-outputs-states(1):
+.. _keel-outputs-states(1):
 
 ===================
-phoc-outputs-states
+keel-outputs-states
 ===================
 
 -----------------------------------
-Inspect phoc's saved outputs states
+Inspect keel's saved outputs states
 -----------------------------------
 
 SYNOPSIS
 --------
-|   **phoc-outputs-states** [OPTIONS...]
+|   **keel-outputs-states** [OPTIONS...]
 
 
 DESCRIPTION
 -----------
 
-``phoc-outputs-states`` is a tool to list the saved outputs states
-known to ``phoc``. These states are updated by phoc whenever the
-output configuration changes and applied when ``phoc`` detects that
+``keel-outputs-states`` is a tool to list the saved outputs states
+known to ``keel``. These states are updated by keel whenever the
+output configuration changes and applied when ``keel`` detects that
 specific set of outputs.
 
-Note that output configuration in ``phoc.ini`` always takes precedence
+Note that output configuration in ``keel.ini`` (or fallback ``phoc.ini``) always takes precedence
 over saved outputs states.
 
 OPTIONS
@@ -30,7 +30,7 @@ OPTIONS
 ``-h``, ``--help``
    Print help and exit
 ``-d``, ``--db FILENAME``
-   Path to the saved outputs states database file. If omitted phoc's
+   Path to the saved outputs states database file. If omitted keel's
    built in default will be used
 ``-r``, ``--raw``
    Use raw output, useful when processing the output in scripts
@@ -47,7 +47,7 @@ Get current list of identifiers:
 
 ::
 
-    $ phoc-outputs-states --list
+    $ keel-outputs-states --list
     Identifiers
     -----------
     …
@@ -58,7 +58,7 @@ Get the details for the identifier ``(null) (null) (DSI-1)``:
 
 ::
 
-    $ phoc-outputs-states --show '(null) (null) (DSI-1)'
+    $ keel-outputs-states --show '(null) (null) (DSI-1)'
     (null) (null) (DSI-1)
     ---------------------
       Enabled: yes
@@ -69,4 +69,4 @@ Get the details for the identifier ``(null) (null) (DSI-1)``:
 See also
 --------
 
-``phoc(1)``
+``keel(1)``

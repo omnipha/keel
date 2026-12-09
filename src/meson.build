@@ -209,7 +209,7 @@ if have_xwayland
 endif
 
 phoc_lib = both_libraries(
-  'phoc',
+  'keel',
   sources,
   libphoc_generated_sources,
   libphoc_generated_headers,
@@ -244,7 +244,7 @@ if get_option('gtk_doc')
     sources: gir_sources,
     nsversion: '0',
     namespace: 'Phoc',
-    export_packages: 'phoc-0',
+    export_packages: 'keel-0',
     symbol_prefix: 'phoc',
     identifier_prefix: 'Phoc',
     includes: ['Gio-2.0'],
@@ -254,4 +254,4 @@ if get_option('gtk_doc')
   )
 endif
 
-executable('phoc', sources: 'main.c', dependencies: libphoc_static_dep, install: true)
+executable('keel', sources: 'main.c', dependencies: libphoc_static_dep, install: true)

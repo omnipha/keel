@@ -8,9 +8,8 @@ keel is part of a three-repo set: [deck](https://github.com/omnipha/deck) (shell
 
 ## Status
 
-- Imported from upstream v0.59.0 as a single commit, no code changes yet.
-- Source, binary and package names are still the upstream names (`phoc`); renaming is planned.
-- Origin, credits and deviations: [DOWNSTREAM.md](DOWNSTREAM.md).
+- Forked from upstream phoc v0.59.0; project, binary (`keel`), tool (`keel-outputs-states`), library (`libkeel`), config (`keel.ini` with `phoc.ini` compatibility fallback), docs, and Debian packaging (`keel`) are renamed from `phoc` (`omnipha/keel#1`).
+- Origin, credits and deviations (including preserved external ABI identifiers): [DOWNSTREAM.md](DOWNSTREAM.md).
 
 ## Build
 
@@ -34,7 +33,7 @@ meson setup -Dembed-wlroots=enabled --default-library=static _build
 ./_build/run
 ```
 
-Configuration is via GSettings and `phoc.ini` (see `src/phoc.ini.example`). Debug with `G_MESSAGES_DEBUG=all` and `PHOC_DEBUG=help phoc`.
+Configuration is via GSettings (`mobi.phosh.phoc`) and `keel.ini` (fallback `phoc.ini`; see `src/keel.ini.example`). Debug with `G_MESSAGES_DEBUG=all` and `PHOC_DEBUG=help keel`.
 
 ## Layout
 

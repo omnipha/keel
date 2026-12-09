@@ -1,5 +1,5 @@
 [Unit]
-Description=Ease phoc development
+Description=Ease keel development
 Documentation=https://gitlab.gnome.org/World/Phosh/phoc
 
 # replaces the getty

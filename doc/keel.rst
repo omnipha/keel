@@ -1,7 +1,7 @@
-.. _phoc(1):
+.. _keel(1):
 
 ====
-phoc
+keel
 ====
 
 ---------------------------------------
@@ -10,15 +10,15 @@ A Wayland compositor for mobile devices
 
 SYNOPSIS
 --------
-|   **phoc** [OPTIONS...]
+|   **keel** [OPTIONS...]
 
 
 DESCRIPTION
 -----------
 
-``phoc`` is a Wayland compositor for mobile devices using the
-``wlroots`` library. It's often used with the ``phosh`` mobile shell
-but works perfectly fine on its own.
+``keel`` is the Omnipha Wayland compositor for mobile devices using the
+``wlroots`` library. It is typically used with the ``deck`` mobile shell
+(or ``phosh``) and works standalone as well.
 
 OPTIONS
 -------
@@ -26,7 +26,7 @@ OPTIONS
 ``-h``, ``--help``
    Print help and exit
 ``-C``, ``--config FILE``
-   Path to the configuration file. (default: phoc.ini).
+   Path to the configuration file. (default: keel.ini, fallback: phoc.ini).
 ``-E``, ``--exec EXECUTABLE``
    Executable (session) that will be run at startup
 ``--socket``
@@ -43,21 +43,21 @@ OPTIONS
 CONFIGURATION
 -------------
 
-Configuration is read from ``phoc.ini``, ``hwdb``, ``gsettings`` and
+Configuration is read from ``keel.ini`` (with fallback to ``phoc.ini``), ``hwdb``, ``gsettings`` and
 ``$XDG_STATE_HOME/outputs.gvdb``.
-For details on output configuration see ``phoc.ini(5)``, for details
+For details on output configuration see ``keel.ini(5)``, for details
 on wakeup key configuration via ``hwdb`` see ``gmobile.udev(5)``, for details
-on the gsettings handled by phoc see ``phoc.gsettings(5)``. For details on
-output states see ``phoc-outputs-states``.
+on the gsettings handled by keel see ``keel.gsettings(5)``. For details on
+output states see ``keel-outputs-states``.
 
 ENVIRONMENT VARIABLES
 ---------------------
 
-``phoc`` honors the following environment variables:
+``keel`` honors the following environment variables:
 
-- ``WLR_BACKENDS``: The backends the wlroots library should use when phoc launches. See
+- ``WLR_BACKENDS``: The backends the wlroots library should use when keel launches. See
   https://gitlab.freedesktop.org/wlroots/wlroots/-/blob/master/docs/env_vars.md
-- ``WLR_RENDERER``: The renderer the wlroots library should use when phoc launches. See
+- ``WLR_RENDERER``: The renderer the wlroots library should use when keel launches. See
   https://gitlab.freedesktop.org/wlroots/wlroots/-/blob/master/docs/env_vars.md
 - ``G_MESSAGES_DEBUG``, ``G_DEBUG`` and other environment variables supported
   by glib. https://docs.gtk.org/glib/running.html
@@ -80,13 +80,13 @@ ENVIRONMENT VARIABLES
 UDEV PROPERTIES
 ---------------
 
-Apart from the udev properties for wakeup keys documented in ``gmobile.udev(5)`` phoc uses
+Apart from the udev properties for wakeup keys documented in ``gmobile.udev(5)`` keel uses
 ``ID_INPUT_KEYBOARD`` to identify hardware keyboards. You can use ``hwdb`` to override these.
 
 DBUS INTERFACE
 --------------
 
-``phoc`` allows to enable and disable certain debug flags at runtime via DBus. To see a list of
+``keel`` allows to enable and disable certain debug flags at runtime via DBus. To see a list of
 available flags use:
 
 ::
@@ -108,4 +108,4 @@ between releases.
 See also
 --------
 
-``phoc.ini(5)`` ``phoc.gsettings(5)`` ``phoc-outputs-states(1)`` ``gmobile.udev(5)`` ``phosh(1)`` ``busctl``
+``keel.ini(5)`` ``keel.gsettings(5)`` ``keel-outputs-states(1)`` ``gmobile.udev(5)`` ``deck(1)`` ``busctl``

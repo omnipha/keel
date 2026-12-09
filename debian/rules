@@ -4,19 +4,19 @@ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
 
 MESON_OPTS=--wrap-mode=default -Dman=true
 
-ifneq ($(filter pkg.phoc.embedwlroots,$(DEB_BUILD_PROFILES)),)
+ifneq ($(filter pkg.keel.embedwlroots,$(DEB_BUILD_PROFILES)),)
     MESON_OPTS += -Dembed-wlroots=enabled --default-library=static
 else
     MESON_OPTS += -Dembed-wlroots=disabled
 endif
 
-ifneq ($(filter pkg.phoc.sanitizers,$(DEB_BUILD_PROFILES)),)
+ifneq ($(filter pkg.keel.sanitizers,$(DEB_BUILD_PROFILES)),)
     MESON_OPTS += -Db_sanitize=address,undefined
     # workaround false positives with Byzantium's GCC version
     CFLAGS += -Wno-stringop-overflow -Wno-array-bounds -Wno-restrict
 endif
 
-ifneq ($(filter pkg.phoc.trace,$(DEB_BUILD_PROFILES)),)
+ifneq ($(filter pkg.keel.trace,$(DEB_BUILD_PROFILES)),)
     MESON_OPTS += -Ddtrace=enabled
 endif
 

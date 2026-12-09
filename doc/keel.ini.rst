@@ -1,24 +1,25 @@
-.. _phoc.ini(5):
+.. _keel.ini(5):
 
 ========
-phoc.ini
+keel.ini
 ========
 
 ---------------------------
-Configuration file for phoc
+Configuration file for keel
 ---------------------------
 
 DESCRIPTION
 -----------
 
-Most of ``phoc``'s configuration is read from GSettings. Output and
-core settings are read from ``phoc.ini``. The configuration file is
-searched in phoc's current working directory. It's path can also
+Most of ``keel``'s configuration is read from GSettings. Output and
+core settings are read from ``keel.ini`` (with fallback to legacy
+``phoc.ini`` if ``keel.ini`` is not present). The configuration file is
+searched in keel's current working directory. Its path can also
 be given on the command line via the `-C` option.
 
-The phoc.ini file is composed of multiple sections which can be in any
+The keel.ini file is composed of multiple sections which can be in any
 order. If values are not given then built in defaults are used. The main
-purpose of `phoc.ini` is to specify output configuration and layouts.
+purpose of `keel.ini` is to specify output configuration and layouts.
 Each section has the form:
 
 ::
@@ -101,4 +102,4 @@ Example:
 See also
 --------
 
-``phoc(1)`` ``wlr-randr(1)``
+``keel(1)`` ``wlr-randr(1)``

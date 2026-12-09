@@ -50,7 +50,7 @@ License: GPL-3.0-or-later
 # Test data has the same copyright as the tests
 Files:
  tests/data/phosh,tiny.json
- tests/phoc.ini
+ tests/keel.ini
  tests/screenshots/*
 Copyright: The Phosh Developers
 License: GPL-3.0-or-later
@@ -106,18 +106,18 @@ Files:
  README.md
  data/icons/mobi.phosh.Phoc.svg
  data/leak-suppress.txt
- data/phoc-dev.in
- data/phoc-dev.ini
- data/phoc-dev.service.in
+ data/keel-dev.in
+ data/keel-dev.ini
+ data/keel-dev.service.in
  data/mobi.phosh.Phoc.desktop.in.in
  data/mobi.phosh.phoc.gschema.xml
  debian/*
  doc/gettingstarted.md
- doc/phoc.gsettings.rst
- doc/phoc.ini.rst
- doc/phoc.rst
- doc/phoc.toml.in
- doc/phoc-outputs-states.rst
+ doc/keel.gsettings.rst
+ doc/keel.ini.rst
+ doc/keel.rst
+ doc/keel.toml.in
+ doc/keel-outputs-states.rst
  examples/shaders/cutout-rect.frag
  examples/shaders/cutout-rect.vert
  examples/shaders/embed.sh
@@ -133,7 +133,7 @@ Files:
  phoc.doap
  run.in
  src/phoc-marshalers.list
- src/phoc.ini.example
+ src/keel.ini.example
  subprojects/gi-docgen.wrap
  subprojects/gmobile.wrap
  subprojects/gvdb.wrap

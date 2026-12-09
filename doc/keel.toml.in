@@ -1,6 +1,6 @@
 [library]
 version = "@VERSION@"
-description = "Phone Compositor"
+description = "Omnipha Wayland compositor (keel)"
 authors = "The Phosh Developers"
 license = "GPL-3.0-or-later"
 browse_url = "https://gitlab.gnome.org/World/Phosh/phoc/"

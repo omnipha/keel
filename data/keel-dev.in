@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# You can edit the processed file in phoc's build directory.
+# You can edit the processed file in keel's build directory.
 
 COMPOSITOR="@compositor@"
 PHOC_INI="@devconfig@"
@@ -8,11 +8,11 @@ PHOC_INI="@devconfig@"
 help()
 {
   cat <<EOF
-phoc-dev - Start script for phoc development
+keel-dev - Start script for keel development
 
 This is usually invoked by a systemd unit.
 
-Usage: phoc-dev [-h] [--version]
+Usage: keel-dev [-h] [--version]
 EOF
   exit 0
 }

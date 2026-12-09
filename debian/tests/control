@@ -1,4 +1,4 @@
-Test-Command: /usr/bin/phoc --help
+Test-Command: /usr/bin/keel --help
 Restrictions: superficial
-Depends: phoc
+Depends: keel
 

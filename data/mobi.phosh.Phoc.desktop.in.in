@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Phone Compositor
-Comment=Wayland compositor for mobile
-Exec=@bindir@/phoc
+Name=Keel
+Comment=Omnipha Wayland compositor for mobile
+Exec=@bindir@/keel
 Categories=System;Core;
 NoDisplay=true
 Icon=mobi.phosh.Phoc
