@@ -22,6 +22,13 @@ The name Phosh belongs to the upstream project. This project is not affiliated w
   - Kept unchanged for external ABI/API compatibility with Wayland/D-Bus clients, GSettings consumers, and internal code: D-Bus interface/name `mobi.phosh.Phoc.DebugControl`, desktop ID `mobi.phosh.Phoc.desktop` (with `Exec=@bindir@/keel`), GSettings schema IDs (`mobi.phosh.phoc`, `sm.puri.phoc`), Wayland protocol XMLs (`phoc-*`, `phosh-private`), debug env `PHOC_DEBUG`, C symbols (`Phoc*`/`phoc_*`), copyright/license headers, upstream URLs/credits, and upstream commit SHA.
 - `src/output-cutouts.c`: log missing `libgmobile` display panel entries via `g_debug` instead of `g_warning` (`omnipha/keel#6`).
 
+- Debian trixie packaging (`debian/control`, `debian/rules`):
+  - Relax `libxkbcommon-dev` from `>= 1.8.0` to `>= 1.7.0` so `dpkg-shlibdeps` does not emit an unsatisfiable `libxkbcommon0 (>= 1.8.0)` dependency on Debian 13 (1.7.0-2).
+  - `Provides: phoc (= ${binary:Version})` so versioned dependencies (e.g. `phosh-mobile-settings`) are satisfied cleanly under `/usr`.
+  - Under `pkg.keel.embedwlroots`, pass `--force-fallback-for=gmobile,gvdb` with `--default-library=static` so `gmobile` (>= 0.6.0) builds statically without system `libgmobile0`.
+  - Support `nodoc` profile (`-Dman=false` and skipping `dh_installman`).
+  - Support `pkg.keel.privatewayland` profile to bundle `libwayland-server.so.0` (1.24.0) under `/usr/lib/<multiarch>/keel/` via `DT_RPATH` without colliding with Debian 13's `libwayland-server0` (1.23.1).
+
 ## Following upstream
 
 Upstream is not merged automatically. Look at upstream releases and security fixes, and port what is needed by hand. Note the upstream version or commit in the commit message.

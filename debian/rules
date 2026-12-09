@@ -2,12 +2,24 @@
 
 export DEB_BUILD_MAINT_OPTIONS = hardening=+all
 
-MESON_OPTS=--wrap-mode=default -Dman=true
+MESON_OPTS=--wrap-mode=default
+
+ifeq ($(filter nodoc,$(DEB_BUILD_PROFILES)),)
+    MESON_OPTS += -Dman=true
+else
+    MESON_OPTS += -Dman=false
+endif
 
 ifneq ($(filter pkg.keel.embedwlroots,$(DEB_BUILD_PROFILES)),)
-    MESON_OPTS += -Dembed-wlroots=enabled --default-library=static
+    MESON_OPTS += -Dembed-wlroots=enabled --default-library=static --force-fallback-for=gmobile,gvdb
 else
     MESON_OPTS += -Dembed-wlroots=disabled
+endif
+
+ifeq ($(filter pkg.keel.privatewayland,$(DEB_BUILD_PROFILES)),)
+else
+    PRIVATE_WL_LIBDIR ?= /build/wayland-1.24-dev/opt/omnipha/lib/$(DEB_HOST_MULTIARCH)
+    export DEB_LDFLAGS_MAINT_APPEND += -Wl,-rpath,/usr/lib/$(DEB_HOST_MULTIARCH)/keel
 endif
 
 ifneq ($(filter pkg.keel.sanitizers,$(DEB_BUILD_PROFILES)),)
@@ -28,8 +40,30 @@ override_dh_auto_configure:
 
 override_dh_auto_install:
 	dh_auto_install --destdir=debian/tmp
+ifneq ($(filter pkg.keel.privatewayland,$(DEB_BUILD_PROFILES)),)
+	install -d debian/keel/usr/lib/$(DEB_HOST_MULTIARCH)/keel
+	cp -a $(PRIVATE_WL_LIBDIR)/libwayland-server.so.0* debian/keel/usr/lib/$(DEB_HOST_MULTIARCH)/keel/
+endif
+
+override_dh_installman:
+ifeq ($(filter nodoc,$(DEB_BUILD_PROFILES)),)
+	dh_installman
+endif
+
+override_dh_shlibdeps:
+ifneq ($(filter pkg.keel.privatewayland,$(DEB_BUILD_PROFILES)),)
+	printf 'libwayland-server 0 keel (>= 0.59.0)\n' > debian/shlibs.local
+	dh_shlibdeps -ldebian/keel/usr/lib/$(DEB_HOST_MULTIARCH)/keel
+	rm -f debian/shlibs.local
+else
+	dh_shlibdeps
+endif
+
+override_dh_clean:
+	rm -f debian/shlibs.local
+	dh_clean
 
 override_dh_auto_test:
 ifeq ($(filter nocheck,$(DEB_BUILD_OPTIONS)),)
-        LC_ALL=C.UTF-8 xvfb-run ninja -C _build test
+	LC_ALL=C.UTF-8 xvfb-run ninja -C _build test
 endif

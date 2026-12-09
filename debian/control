@@ -13,7 +13,7 @@ Build-Depends:
  libjson-glib-dev,
  libpixman-1-dev,
  libwayland-dev,
- libxkbcommon-dev (>= 1.8.0),
+ libxkbcommon-dev (>= 1.7.0),
  meson (>= 0.54.0),
  pkgconf,
  wayland-protocols,
@@ -79,7 +79,7 @@ Depends:
  gsettings-desktop-schemas,
  mutter-common,
 Recommends: deck | phosh
-Provides: phoc
+Provides: phoc (= ${binary:Version})
 Replaces: phoc
 Conflicts: phoc
 Breaks:
