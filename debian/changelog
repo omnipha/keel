@@ -1,3 +1,11 @@
+keel (0.59.0-1omnipha5) trixie; urgency=medium
+
+  * Rebuild Debian 13 (trixie) arm64 package from updated main (8db746e)
+    combining touch-down wake on disabled output (77dce7f, #10) and the
+    private wayland multiarch RUNPATH fix (a979f49, #11).
+
+ -- Omnipha Contributors <dev@omnipha.invalid>  Wed, 09 Dec 2026 16:35:00 +0100
+
 keel (0.59.0-1omnipha4) trixie; urgency=medium
 
   * Include /usr/share/dpkg/architecture.mk in debian/rules so
