@@ -372,6 +372,19 @@ phoc_layer_surface_drop_child_surfaces (PhocLayerSurface *self)
 
 
 static void
+clear_pending_serial (PhocLayerSurface *self)
+{
+  if (!self->pending_serial)
+    return;
+
+  g_debug ("Clearing unacked configure serial %d for layer surface %p",
+           self->pending_serial, self);
+  self->pending_serial = 0;
+  phoc_layout_transaction_notify_layer_configured (phoc_layout_transaction_get_default ());
+}
+
+
+static void
 handle_unmap (struct wl_listener *listener, void *data)
 {
   PhocInput *input = phoc_server_get_input (phoc_server_get_default ());
@@ -379,6 +392,7 @@ handle_unmap (struct wl_listener *listener, void *data)
   PhocOutput *output = phoc_layer_surface_get_output (self);
 
   self->mapped = false;
+  clear_pending_serial (self);
 
   wl_list_remove (&self->new_subsurface.link);
   phoc_layer_surface_drop_child_surfaces (self);
@@ -496,6 +510,7 @@ phoc_layer_surface_finalize (GObject *object)
 
   g_assert (!self->layer_surface->surface->mapped);
 
+  clear_pending_serial (self);
   wl_list_remove (&self->link);
   if (output)
     phoc_output_set_layer_dirty (output, self->layer);

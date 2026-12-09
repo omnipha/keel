@@ -22,6 +22,7 @@ The name Phosh belongs to the upstream project. This project is not affiliated w
   - Kept unchanged for external ABI/API compatibility with Wayland/D-Bus clients, GSettings consumers, and internal code: D-Bus interface/name `mobi.phosh.Phoc.DebugControl`, desktop ID `mobi.phosh.Phoc.desktop` (with `Exec=@bindir@/keel`), GSettings schema IDs (`mobi.phosh.phoc`, `sm.puri.phoc`), Wayland protocol XMLs (`phoc-*`, `phosh-private`), debug env `PHOC_DEBUG`, C symbols (`Phoc*`/`phoc_*`), copyright/license headers, upstream URLs/credits, and upstream commit SHA.
 - `src/output-cutouts.c`: log missing `libgmobile` display panel entries via `g_debug` instead of `g_warning` (`omnipha/keel#6`).
 - `src/output.c`: treat `Unknown-` DRM outputs (such as `simpledrm`'s `Unknown-1`) as built-in panels in `phoc_output_is_builtin()` so touchscreen input maps to the internal display across rotations (`omnipha/keel#13`).
+- `src/layer-surface.c`: clear any unacked `pending_serial` and notify `PhocLayoutTransaction` on `handle_unmap()` and `phoc_layer_surface_finalize()` so unmapped/closed layer surfaces do not leave pending configures timing out after 3000 ms (`omnipha/keel#16`, refs `omnipha/linux-samsung-s21-exynos2100#70`).
 
 - Debian trixie packaging (`debian/control`, `debian/rules`):
   - Relax `libxkbcommon-dev` from `>= 1.8.0` to `>= 1.7.0` so `dpkg-shlibdeps` does not emit an unsatisfiable `libxkbcommon0 (>= 1.8.0)` dependency on Debian 13 (1.7.0-2).
