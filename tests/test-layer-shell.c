@@ -7,6 +7,7 @@
  */
 
 #include "testlib.h"
+#include "layout-transaction.h"
 
 #include <wayland-client-protocol.h>
 
@@ -425,6 +426,87 @@ test_layer_shell_popup (void)
 }
 
 
+static void
+unacked_layer_surface_configure (void                         *data,
+                                 struct zwlr_layer_surface_v1 *surface,
+                                 uint32_t                      serial,
+                                 uint32_t                      width,
+                                 uint32_t                      height)
+{
+  gboolean *configured = data;
+
+  *configured = TRUE;
+  /* Intentionally do NOT ack or commit a buffer */
+}
+
+
+static struct zwlr_layer_surface_v1_listener unacked_layer_surface_listener = {
+  .configure = unacked_layer_surface_configure,
+  .closed = layer_surface_closed,
+};
+
+
+static gboolean
+test_client_layer_shell_pending_configure_cleanup (PhocTestClientGlobals *globals, gpointer data)
+{
+  struct wl_surface *wl_surface;
+  struct zwlr_layer_surface_v1 *layer_surface;
+  PhocTestLayerSurface *mapped;
+  gboolean configured = FALSE;
+
+  /* Case 1: surface receives configure, then closes/destroys without acking */
+  wl_surface = wl_compositor_create_surface (globals->compositor);
+  g_assert_nonnull (wl_surface);
+
+  layer_surface = zwlr_layer_shell_v1_get_layer_surface (globals->layer_shell,
+                                                         wl_surface,
+                                                         NULL,
+                                                         ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY,
+                                                         "phoc-test-unacked");
+  g_assert_nonnull (layer_surface);
+  zwlr_layer_surface_v1_set_size (layer_surface, WIDTH, HEIGHT);
+  zwlr_layer_surface_v1_add_listener (layer_surface, &unacked_layer_surface_listener, &configured);
+  wl_surface_commit (wl_surface);
+  wl_display_dispatch (globals->display);
+  wl_display_roundtrip (globals->display);
+  g_assert_true (configured);
+
+  zwlr_layer_surface_v1_destroy (layer_surface);
+  wl_surface_destroy (wl_surface);
+  wl_display_roundtrip (globals->display);
+
+  /* Case 2: mapped surface receives a resize configure, then unmaps via NULL buffer without acking */
+  mapped = phoc_test_layer_surface_new (globals, WIDTH, HEIGHT,
+                                        PHOC_TEST_OPAQUE | PHOC_TEST_GREEN,
+                                        ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP, 0);
+  g_assert_nonnull (mapped);
+  zwlr_layer_surface_v1_set_size (mapped->layer_surface, WIDTH + 20, HEIGHT + 20);
+  wl_surface_commit (mapped->wl_surface);
+  wl_display_dispatch (globals->display);
+  wl_display_roundtrip (globals->display);
+
+  /* Unmap by attaching a NULL buffer before committing the pending resize */
+  wl_surface_attach (mapped->wl_surface, NULL, 0, 0);
+  wl_surface_commit (mapped->wl_surface);
+  wl_display_roundtrip (globals->display);
+
+  phoc_test_layer_surface_free (mapped);
+  wl_display_roundtrip (globals->display);
+  return TRUE;
+}
+
+
+static void
+test_layer_shell_pending_configure_cleanup (void)
+{
+  PhocTestClientIface iface = { .client_run = test_client_layer_shell_pending_configure_cleanup };
+  PhocLayoutTransaction *transaction = phoc_layout_transaction_get_default ();
+
+  phoc_test_client_run (TEST_PHOC_CLIENT_TIMEOUT, &iface, NULL);
+  g_assert_false (phoc_layout_transaction_is_active (transaction));
+}
+
+
 int
 main (int argc, char *argv[])
 {
@@ -434,6 +516,8 @@ main (int argc, char *argv[])
   PHOC_TEST_ADD ("/phoc/layer-shell/exclusive_zone", test_layer_shell_exclusive_zone);
   PHOC_TEST_ADD ("/phoc/layer-shell/set_layer", test_layer_shell_set_layer);
   PHOC_TEST_ADD ("/phoc/layer-shell/popup", test_layer_shell_popup);
+  PHOC_TEST_ADD ("/phoc/layer-shell/pending_configure_cleanup",
+                 test_layer_shell_pending_configure_cleanup);
 
   return g_test_run ();
 }
