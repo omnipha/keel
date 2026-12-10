@@ -33,6 +33,7 @@ struct _PhocLayoutTransaction {
 
   gint64                starttime;
   guint                 pending_layer_configures;
+  guint                 generation;
   guint                 layer_timer_id;
 };
 G_DEFINE_TYPE (PhocLayoutTransaction, phoc_layout_transaction, G_TYPE_OBJECT)
@@ -53,6 +54,7 @@ abort_transaction (PhocLayoutTransaction *self)
   apply_transaction (self);
 
   self->pending_layer_configures = 0;
+  self->generation++;
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_ACTIVE]);
 }
 
@@ -131,6 +133,7 @@ phoc_layout_transaction_class_init (PhocLayoutTransactionClass *klass)
 static void
 phoc_layout_transaction_init (PhocLayoutTransaction *self)
 {
+  self->generation = 1;
 }
 
 /**
@@ -162,6 +165,14 @@ phoc_layout_transaction_is_active (PhocLayoutTransaction *self)
   return self->pending_layer_configures > 0;
 }
 
+guint
+phoc_layout_transaction_get_generation (PhocLayoutTransaction *self)
+{
+  g_assert (PHOC_IS_LAYOUT_TRANSACTION (self));
+
+  return self->generation;
+}
+
 /**
  * phoc_layout_transaction_add_layer_dirty:
  * @self: The transaction
@@ -169,8 +180,10 @@ phoc_layout_transaction_is_active (PhocLayoutTransaction *self)
  * Invoked by layer surfaces when they want to become part of
  * a layout transaction. If the number of outstanding configures isn't
  * 0 we consider the transaction dirty (in progress).
+ *
+ * Returns: The generation of the transaction this configure belongs to.
  */
-void
+guint
 phoc_layout_transaction_add_layer_dirty (PhocLayoutTransaction *self)
 {
   g_assert (PHOC_IS_LAYOUT_TRANSACTION (self));
@@ -178,7 +191,7 @@ phoc_layout_transaction_add_layer_dirty (PhocLayoutTransaction *self)
   self->pending_layer_configures++;
   if (self->pending_layer_configures > 1) {
     g_debug ("Layout transaction, adding %dth pending configure", self->pending_layer_configures);
-    return;
+    return self->generation;
   }
 
   /* Outstanding configures. Transaction started */
@@ -187,22 +200,31 @@ phoc_layout_transaction_add_layer_dirty (PhocLayoutTransaction *self)
   self->layer_timer_id = g_timeout_add_once (TIMEOUT_LAYER_MS, on_timeout_expired, self);
   g_source_set_name_by_id (self->layer_timer_id, "[phoc] layout transaction timer");
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_ACTIVE]);
+  return self->generation;
 }
 
 /**
  * phoc_layout_transaction_notify_layer_configured:
  * @self: The transaction
+ * @generation: The transaction generation recorded when dirty was added
  *
  * Invoked by layer surfaces when they handle a commit and
  * they were part of a transaction. If the number of outstanding
- * configures drops to 0 we apply the transaction.
+ * configures drops to 0 we apply the transaction. Stale notifications
+ * from timed-out/aborted generations are ignored.
  */
 void
-phoc_layout_transaction_notify_layer_configured (PhocLayoutTransaction *self)
+phoc_layout_transaction_notify_layer_configured (PhocLayoutTransaction *self, guint generation)
 {
   gint64 now;
 
   g_assert (PHOC_IS_LAYOUT_TRANSACTION (self));
+
+  if (generation != self->generation) {
+    g_debug ("Ignoring stale layer configure from aborted transaction generation %u (current %u)",
+             generation, self->generation);
+    return;
+  }
 
   g_return_if_fail (self->pending_layer_configures > 0);
 

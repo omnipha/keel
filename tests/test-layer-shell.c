@@ -624,6 +624,38 @@ test_layer_shell_remap_after_unmap (void)
 }
 
 
+static void
+test_layer_shell_layout_tx_stale_generation (void)
+{
+  PhocLayoutTransaction *transaction = phoc_layout_transaction_get_default ();
+  guint gen1, gen2;
+
+  g_assert_false (phoc_layout_transaction_is_active (transaction));
+
+  gen1 = phoc_layout_transaction_add_layer_dirty (transaction);
+  g_assert_true (phoc_layout_transaction_is_active (transaction));
+
+  /* Advance timer past the 3s transaction abort timeout */
+  g_main_context_iteration (NULL, FALSE);
+  g_test_expect_message ("phoc-layout-transaction", G_LOG_LEVEL_WARNING,
+                         "Timeout (*) expired with 1 configures pending");
+  while (phoc_layout_transaction_is_active (transaction))
+    g_main_context_iteration (NULL, TRUE);
+  g_test_assert_expected_messages ();
+
+  gen2 = phoc_layout_transaction_add_layer_dirty (transaction);
+  g_assert_cmpuint (gen2, !=, gen1);
+  g_assert_true (phoc_layout_transaction_is_active (transaction));
+
+  /* Stale generation notification must be ignored instead of underflowing */
+  phoc_layout_transaction_notify_layer_configured (transaction, gen1);
+  g_assert_true (phoc_layout_transaction_is_active (transaction));
+
+  phoc_layout_transaction_notify_layer_configured (transaction, gen2);
+  g_assert_false (phoc_layout_transaction_is_active (transaction));
+}
+
+
 int
 main (int argc, char *argv[])
 {
@@ -637,6 +669,8 @@ main (int argc, char *argv[])
                  test_layer_shell_pending_configure_cleanup);
   PHOC_TEST_ADD ("/phoc/layer-shell/zero_output", test_layer_shell_zero_output);
   PHOC_TEST_ADD ("/phoc/layer-shell/remap_after_unmap", test_layer_shell_remap_after_unmap);
+  PHOC_TEST_ADD ("/phoc/layer-shell/layout_tx_stale_generation",
+                 test_layer_shell_layout_tx_stale_generation);
 
   return g_test_run ();
 }

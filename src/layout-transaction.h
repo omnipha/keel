@@ -18,7 +18,9 @@ G_DECLARE_FINAL_TYPE (PhocLayoutTransaction, phoc_layout_transaction, PHOC, LAYO
 PhocLayoutTransaction *
                   phoc_layout_transaction_get_default (void);
 gboolean          phoc_layout_transaction_is_active (PhocLayoutTransaction *self);
-void              phoc_layout_transaction_notify_layer_configured (PhocLayoutTransaction *self);
-void              phoc_layout_transaction_add_layer_dirty (PhocLayoutTransaction *self);
+guint             phoc_layout_transaction_get_generation (PhocLayoutTransaction *self);
+void              phoc_layout_transaction_notify_layer_configured (PhocLayoutTransaction *self,
+                                                                   guint                  generation);
+guint             phoc_layout_transaction_add_layer_dirty (PhocLayoutTransaction *self);
 
 G_END_DECLS

@@ -284,8 +284,10 @@ handle_surface_commit (struct wl_listener *listener, void *data)
   if (self->pending_serial &&
       self->layer_surface->current.configure_serial >= self->pending_serial) {
     g_debug ("layer-surface ack'ed serial %d", self->layer_surface->current.configure_serial);
-    phoc_layout_transaction_notify_layer_configured (phoc_layout_transaction_get_default ());
+    phoc_layout_transaction_notify_layer_configured (phoc_layout_transaction_get_default (),
+                                                     self->pending_tx_gen);
     self->pending_serial = 0;
+    self->pending_tx_gen = 0;
   }
 }
 
@@ -380,7 +382,9 @@ clear_pending_serial (PhocLayerSurface *self)
   g_debug ("Clearing unacked configure serial %d for layer surface %p",
            self->pending_serial, self);
   self->pending_serial = 0;
-  phoc_layout_transaction_notify_layer_configured (phoc_layout_transaction_get_default ());
+  phoc_layout_transaction_notify_layer_configured (phoc_layout_transaction_get_default (),
+                                                   self->pending_tx_gen);
+  self->pending_tx_gen = 0;
 }
 
 
@@ -749,12 +753,14 @@ phoc_layer_surface_covers_output (PhocLayerSurface *self)
 void
 phoc_layer_surface_send_configure (PhocLayerSurface *self)
 {
+  PhocLayoutTransaction *tx = phoc_layout_transaction_get_default ();
   guint32 pending_serial;
+  guint current_gen = phoc_layout_transaction_get_generation (tx);
   g_assert (PHOC_IS_LAYER_SURFACE (self));
 
-  /* We're not part of a transaction yet but need to */
-  if (!self->pending_serial)
-    phoc_layout_transaction_add_layer_dirty (phoc_layout_transaction_get_default ());
+  /* We're not part of the active transaction generation yet but need to */
+  if (!self->pending_serial || self->pending_tx_gen != current_gen)
+    self->pending_tx_gen = phoc_layout_transaction_add_layer_dirty (tx);
 
   pending_serial = wlr_layer_surface_v1_configure (self->layer_surface,
                                                    self->geo.width,
