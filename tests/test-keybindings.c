@@ -44,6 +44,25 @@ test_keybindings_parse (void)
   g_assert (combo);
   g_assert_cmpint (combo->modifiers, ==, WLR_MODIFIER_ALT);
   g_assert_cmpint (combo->keysym, ==, XKB_KEY_section);
+
+  /* Exact case distinguishes XF86ScreenSaver from XF86Screensaver */
+  g_free (combo);
+  combo = phoc_keybindings_parse_accelerator ("XF86ScreenSaver", NULL);
+  g_assert (combo);
+  g_assert_cmpint (combo->modifiers, ==, 0);
+  g_assert_cmpint (combo->keysym, ==, XKB_KEY_XF86ScreenSaver);
+
+  g_free (combo);
+  combo = phoc_keybindings_parse_accelerator ("ScreenSaver", NULL);
+  g_assert (combo);
+  g_assert_cmpint (combo->modifiers, ==, 0);
+  g_assert_cmpint (combo->keysym, ==, XKB_KEY_XF86ScreenSaver);
+
+  g_free (combo);
+  combo = phoc_keybindings_parse_accelerator ("XF86Screensaver", NULL);
+  g_assert (combo);
+  g_assert_cmpint (combo->modifiers, ==, 0);
+  g_assert_cmpint (combo->keysym, ==, XKB_KEY_XF86Screensaver);
 }
 
 

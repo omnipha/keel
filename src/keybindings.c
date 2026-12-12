@@ -467,6 +467,23 @@ is_keycode (const char *string)
           g_ascii_isxdigit (string[3]));
 }
 
+static xkb_keysym_t
+parse_keysym_name (const char *name)
+{
+  xkb_keysym_t keyval;
+
+  /* Prefer exact-case lookup for uncased keysyms such as XF86ScreenSaver vs
+   * XF86Screensaver (distinct XKB keysyms), while keeping case-folding for
+   * cased letters such as "<shift>C" -> 'c'. */
+  keyval = xkb_keysym_from_name (name, XKB_KEYSYM_NO_FLAGS);
+  if (keyval != XKB_KEY_NoSymbol &&
+      xkb_keysym_to_lower (keyval) == xkb_keysym_to_upper (keyval))
+    return keyval;
+
+  return xkb_keysym_from_name (name, XKB_KEYSYM_CASE_INSENSITIVE);
+}
+
+
 /**
  * phoc_keybindings_parse_accelerator: (skip)
  *
@@ -559,10 +576,10 @@ phoc_keybindings_parse_accelerator (const char *accelerator, PhocKeybindingsCont
           return FALSE;
         }
       } else {
-        keyval = xkb_keysym_from_name (accelerator, XKB_KEYSYM_CASE_INSENSITIVE);
+        keyval = parse_keysym_name (accelerator);
         if (keyval == XKB_KEY_NoSymbol) {
           g_autofree char *with_xf86 = g_strconcat ("XF86", accelerator, NULL);
-          keyval = xkb_keysym_from_name (with_xf86, XKB_KEYSYM_CASE_INSENSITIVE);
+          keyval = parse_keysym_name (with_xf86);
 
           if (keyval == XKB_KEY_NoSymbol)
             return FALSE;
