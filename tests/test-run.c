@@ -7,9 +7,55 @@
 #include "testlib.h"
 #include "server.h"
 
+#include <poll.h>
 #include <signal.h>
+#include <sys/wait.h>
 #include <unistd.h>
 #include <wayland-client-core.h>
+
+static volatile sig_atomic_t child_stop = 0;
+static const char *test_exe_path = NULL;
+
+static void
+on_child_sigterm (int signum)
+{
+  (void) signum;
+  child_stop = 1;
+}
+
+static int
+run_lingering_client (void)
+{
+  struct sigaction sa = {
+    .sa_handler = on_child_sigterm,
+  };
+  struct wl_display *display;
+  struct pollfd pfd;
+
+  sigemptyset (&sa.sa_mask);
+  sigaction (SIGTERM, &sa, NULL);
+
+  display = wl_display_connect (NULL);
+  g_assert_nonnull (display);
+  g_assert_cmpint (wl_display_roundtrip (display), >=, 0);
+
+  pfd.fd = wl_display_get_fd (display);
+  pfd.events = POLLIN;
+
+  while (!child_stop) {
+    while (wl_display_prepare_read (display) != 0)
+      wl_display_dispatch_pending (display);
+    wl_display_flush (display);
+    if (poll (&pfd, 1, 100) > 0)
+      wl_display_read_events (display);
+    else
+      wl_display_cancel_read (display);
+    wl_display_dispatch_pending (display);
+  }
+
+  wl_display_disconnect (display);
+  return 0;
+}
 
 static gboolean
 on_timer_expired (gpointer unused)
@@ -128,9 +174,53 @@ test_phoc_run_sighup_then_sigterm_drains_clients (void)
 }
 
 
+static void
+test_phoc_run_terminates_lingering_client (void)
+{
+  PhocConfig *config = phoc_config_new_from_file (TEST_PHOC_INI);
+  g_autoptr (PhocServer) server = phoc_server_get_default ();
+  g_autoptr (GMainLoop) loop = g_main_loop_new (NULL, FALSE);
+  g_autoptr (GError) err = NULL;
+  char *argv[] = { (char *) test_exe_path, "--child-client", NULL };
+  GPid child_pid = 0;
+  guint timeout_id;
+  gint64 start_us, elapsed_us;
+  int status = 0;
+
+  g_assert_true (PHOC_IS_SERVER (server));
+  g_assert_true (config);
+  g_assert_nonnull (test_exe_path);
+
+  g_assert_true (phoc_server_setup (server, config, "sh -c 'sleep 0.2'",
+                                    loop, PHOC_SERVER_FLAG_NONE));
+
+  g_assert_true (g_spawn_async (NULL, argv, NULL, G_SPAWN_DO_NOT_REAP_CHILD,
+                                NULL, NULL, &child_pid, &err));
+  g_assert_no_error (err);
+
+  timeout_id = g_timeout_add_seconds (TEST_PHOC_CLIENT_TIMEOUT, on_timer_expired, NULL);
+  start_us = g_get_monotonic_time ();
+  g_main_loop_run (loop);
+  elapsed_us = g_get_monotonic_time () - start_us;
+  g_source_remove (timeout_id);
+
+  g_assert_cmpint (waitpid (child_pid, &status, 0), ==, child_pid);
+  g_spawn_close_pid (child_pid);
+  g_assert_true (WIFEXITED (status));
+  g_assert_cmpint (WEXITSTATUS (status), ==, 0);
+  g_assert_cmpint (phoc_server_get_session_exit_status (server), ==, 0);
+  g_assert_cmpint (elapsed_us, >=, 300 * 1000);
+  g_assert_cmpint (elapsed_us, <, 1500 * 1000);
+}
+
+
 int
 main (int argc, char *argv[])
 {
+  if (argc > 1 && g_str_equal (argv[1], "--child-client"))
+    return run_lingering_client ();
+
+  test_exe_path = argv[0];
   g_test_init (&argc, &argv, NULL);
 
   PHOC_TEST_ADD ("/phoc/run/session_success", test_phoc_run_session_success);
@@ -138,6 +228,8 @@ main (int argc, char *argv[])
   PHOC_TEST_ADD ("/phoc/run/session_drains_clients", test_phoc_run_session_drains_clients);
   PHOC_TEST_ADD ("/phoc/run/sighup_then_sigterm_drains_clients",
                  test_phoc_run_sighup_then_sigterm_drains_clients);
+  PHOC_TEST_ADD ("/phoc/run/terminates_lingering_client",
+                 test_phoc_run_terminates_lingering_client);
 
   return g_test_run ();
 }

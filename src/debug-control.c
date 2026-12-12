@@ -94,6 +94,9 @@ on_bus_acquired (GDBusConnection *connection, const char *name, gpointer user_da
   PhocDebugControl *self = user_data;
   g_autoptr (GError) err = NULL;
 
+  /* Do not terminate the compositor when gnome-session-restart-dbus restarts dbus.service */
+  g_dbus_connection_set_exit_on_close (connection, FALSE);
+
   if (g_dbus_interface_skeleton_export (G_DBUS_INTERFACE_SKELETON (self),
                                         connection,
                                         DEBUG_CONTROL_DBUS_PATH,

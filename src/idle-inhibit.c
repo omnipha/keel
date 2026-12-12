@@ -243,6 +243,7 @@ on_proxy_new_for_bus_finish (GObject *object, GAsyncResult *res, gpointer data)
   }
 
   g_info ("Found " SCREENSAVER_BUS_NAME " interface");
+  g_dbus_connection_set_exit_on_close (g_dbus_proxy_get_connection (screensaver_proxy), FALSE);
   wl_display = phoc_server_get_wl_display (phoc_server_get_default ());
 
   self->screensaver_proxy = screensaver_proxy;

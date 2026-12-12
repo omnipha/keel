@@ -40,7 +40,9 @@
 #endif
 
 #include <errno.h>
+#include <signal.h>
 #include <sys/resource.h>
+#include <unistd.h>
 
 /* Maximum protocol versions we support */
 #define PHOC_WL_DISPLAY_VERSION 6
@@ -88,6 +90,7 @@ typedef struct _PhocServer {
   gint64                                        signal_sent_us;
   guint                                         shutdown_drain_id;
   guint                                         shutdown_drain_ticks;
+  gboolean                                      shutdown_clients_signaled;
   guint                                         sigterm_source_id;
   guint                                         sighup_source_id;
   guint                                         sigint_source_id;
@@ -136,25 +139,33 @@ typedef struct {
 } WaylandEventSource;
 
 
-#define PHOC_SHUTDOWN_DRAIN_INTERVAL_MS 50
-#define PHOC_SHUTDOWN_DRAIN_MAX_TICKS   50 /* 2.5 s */
-#define PHOC_SHUTDOWN_SIGNAL_GRACE_US   (500 * G_TIME_SPAN_MILLISECOND)
+#define PHOC_SHUTDOWN_DRAIN_INTERVAL_MS   50
+#define PHOC_SHUTDOWN_SIGTERM_DELAY_TICKS 3  /* 150 ms */
+#define PHOC_SHUTDOWN_DRAIN_MAX_TICKS     50 /* 2.5 s */
+#define PHOC_SHUTDOWN_SIGNAL_GRACE_US     (500 * G_TIME_SPAN_MILLISECOND)
+
+static struct wl_client *
+get_xwayland_client (PhocServer *self)
+{
+#ifdef PHOC_XWAYLAND
+  if (self->desktop && self->desktop->xwayland && self->desktop->xwayland->server)
+    return self->desktop->xwayland->server->client;
+#endif
+  return NULL;
+}
+
 
 static gboolean
 has_active_wayland_clients (PhocServer *self)
 {
   struct wl_list *clients;
   struct wl_client *client;
-  struct wl_client *xwayland_client = NULL;
+  struct wl_client *xwayland_client;
 
   if (!self->wl_display)
     return FALSE;
 
-#ifdef PHOC_XWAYLAND
-  if (self->desktop && self->desktop->xwayland && self->desktop->xwayland->server)
-    xwayland_client = self->desktop->xwayland->server->client;
-#endif
-
+  xwayland_client = get_xwayland_client (self);
   clients = wl_display_get_client_list (self->wl_display);
   wl_client_for_each (client, clients) {
     if (client != xwayland_client)
@@ -162,6 +173,54 @@ has_active_wayland_clients (PhocServer *self)
   }
 
   return FALSE;
+}
+
+
+static void
+signal_remaining_wayland_clients (PhocServer *self)
+{
+  struct wl_list *clients;
+  struct wl_client *client;
+  struct wl_client *xwayland_client;
+  g_autoptr (GArray) pids = NULL;
+  pid_t self_pid = getpid ();
+
+  if (!self->wl_display)
+    return;
+
+  pids = g_array_new (FALSE, FALSE, sizeof (pid_t));
+  xwayland_client = get_xwayland_client (self);
+  clients = wl_display_get_client_list (self->wl_display);
+
+  wl_client_for_each (client, clients) {
+    pid_t pid = 0;
+    uid_t uid = 0;
+    gid_t gid = 0;
+    gboolean seen = FALSE;
+
+    if (client == xwayland_client)
+      continue;
+
+    wl_client_get_credentials (client, &pid, &uid, &gid);
+    if (pid <= 1 || pid == self_pid)
+      continue;
+
+    for (guint i = 0; i < pids->len; i++) {
+      if (g_array_index (pids, pid_t, i) == pid) {
+        seen = TRUE;
+        break;
+      }
+    }
+    if (!seen)
+      g_array_append_val (pids, pid);
+  }
+
+  for (guint i = 0; i < pids->len; i++) {
+    pid_t pid = g_array_index (pids, pid_t, i);
+
+    g_debug ("Signaling lingering Wayland client pid %d with SIGTERM", (int) pid);
+    kill (pid, SIGTERM);
+  }
 }
 
 
@@ -177,6 +236,12 @@ on_shutdown_drain (gpointer user_data)
     if (self->mainloop)
       g_main_loop_quit (self->mainloop);
     return G_SOURCE_REMOVE;
+  }
+
+  if (!self->shutdown_clients_signaled &&
+      self->shutdown_drain_ticks >= PHOC_SHUTDOWN_SIGTERM_DELAY_TICKS) {
+    self->shutdown_clients_signaled = TRUE;
+    signal_remaining_wayland_clients (self);
   }
 
   return G_SOURCE_CONTINUE;
@@ -829,6 +894,7 @@ phoc_server_setup (PhocServer     *self,
   self->signal_sent = FALSE;
   self->signal_sent_us = 0;
   self->shutdown_drain_ticks = 0;
+  self->shutdown_clients_signaled = FALSE;
   self->desktop = phoc_desktop_new ();
   self->input = phoc_input_new ();
   self->session_exec = g_strdup (exec);
