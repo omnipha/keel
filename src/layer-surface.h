@@ -43,6 +43,7 @@ struct _PhocLayerSurface {
   GSList            *child_surfaces;
   /* Last not yet ACKed serial */
   uint32_t           pending_serial;
+  guint              frame_done_timer;
 };
 
 PhocLayerSurface *phoc_layer_surface_new (struct wlr_layer_surface_v1 *layer_surface);

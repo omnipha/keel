@@ -35,6 +35,9 @@
 #include <wlr/types/wlr_xdg_toplevel_tag_v1.h>
 #include <wlr/xwayland.h>
 #include <wlr/xwayland/shell.h>
+#ifdef PHOC_XWAYLAND
+#include <wlr/xwayland/server.h>
+#endif
 
 #include <errno.h>
 #include <sys/resource.h>
@@ -81,6 +84,13 @@ typedef struct _PhocServer {
   GPid                                          session_pid;
   int                                           exit_status;
   GMainLoop                                    *mainloop;
+  gboolean                                      signal_sent;
+  gint64                                        signal_sent_us;
+  guint                                         shutdown_drain_id;
+  guint                                         shutdown_drain_ticks;
+  guint                                         sigterm_source_id;
+  guint                                         sighup_source_id;
+  guint                                         sigint_source_id;
 
   GStrv                                         dt_compatibles;
 
@@ -126,24 +136,97 @@ typedef struct {
 } WaylandEventSource;
 
 
+#define PHOC_SHUTDOWN_DRAIN_INTERVAL_MS 50
+#define PHOC_SHUTDOWN_DRAIN_MAX_TICKS   50 /* 2.5 s */
+#define PHOC_SHUTDOWN_SIGNAL_GRACE_US   (500 * G_TIME_SPAN_MILLISECOND)
+
+static gboolean
+has_active_wayland_clients (PhocServer *self)
+{
+  struct wl_list *clients;
+  struct wl_client *client;
+  struct wl_client *xwayland_client = NULL;
+
+  if (!self->wl_display)
+    return FALSE;
+
+#ifdef PHOC_XWAYLAND
+  if (self->desktop && self->desktop->xwayland && self->desktop->xwayland->server)
+    xwayland_client = self->desktop->xwayland->server->client;
+#endif
+
+  clients = wl_display_get_client_list (self->wl_display);
+  wl_client_for_each (client, clients) {
+    if (client != xwayland_client)
+      return TRUE;
+  }
+
+  return FALSE;
+}
+
+
+static gboolean
+on_shutdown_drain (gpointer user_data)
+{
+  PhocServer *self = PHOC_SERVER (user_data);
+
+  self->shutdown_drain_ticks++;
+  if (!has_active_wayland_clients (self) ||
+      self->shutdown_drain_ticks >= PHOC_SHUTDOWN_DRAIN_MAX_TICKS) {
+    self->shutdown_drain_id = 0;
+    if (self->mainloop)
+      g_main_loop_quit (self->mainloop);
+    return G_SOURCE_REMOVE;
+  }
+
+  return G_SOURCE_CONTINUE;
+}
+
+
+static gboolean
+forward_shutdown_signal (PhocServer *self)
+{
+  if (self->signal_sent)
+    return FALSE;
+
+  self->signal_sent = TRUE;
+  self->signal_sent_us = g_get_monotonic_time ();
+  if (self->session_pid > 0) {
+    g_debug ("Ending session via SIGTERM");
+    kill (self->session_pid, SIGTERM);
+  }
+  return TRUE;
+}
+
+
 static gboolean
 on_shutdown_signal (gpointer user_data)
 {
-  static gboolean signal_sent;
   PhocServer *self = PHOC_SERVER (user_data);
 
-  g_return_val_if_fail (self->session_pid > 0, FALSE);
+  if (forward_shutdown_signal (self))
+    return G_SOURCE_CONTINUE;
 
-  if (!signal_sent) {
-    g_debug ("Ending session via SIGTERM");
-    kill (self->session_pid, SIGTERM);
-    signal_sent = TRUE;
-    return TRUE;
-  }
+  /* systemd (SendSIGHUP=yes) and greetd can deliver SIGHUP + SIGTERM in the same teardown burst */
+  if (g_get_monotonic_time () - self->signal_sent_us < PHOC_SHUTDOWN_SIGNAL_GRACE_US)
+    return G_SOURCE_CONTINUE;
 
-  g_warning ("Received 2nd SIGTERM, quitting.");
-  g_main_loop_quit (self->mainloop);
-  return FALSE;
+  g_warning ("Received 2nd shutdown signal, quitting.");
+  g_clear_handle_id (&self->shutdown_drain_id, g_source_remove);
+  if (self->mainloop)
+    g_main_loop_quit (self->mainloop);
+  return G_SOURCE_CONTINUE;
+}
+
+
+static gboolean
+on_hangup_signal (gpointer user_data)
+{
+  PhocServer *self = PHOC_SERVER (user_data);
+
+  forward_shutdown_signal (self);
+
+  return G_SOURCE_CONTINUE;
 }
 
 
@@ -214,6 +297,9 @@ on_session_exit (GPid pid, int status, PhocServer *self)
 
   g_return_if_fail (PHOC_IS_SERVER (self));
   g_spawn_close_pid (pid);
+  if (self->session_pid == pid)
+    self->session_pid = 0;
+
   if (g_spawn_check_wait_status (status, &err)) {
     self->exit_status = 0;
   } else {
@@ -222,8 +308,16 @@ on_session_exit (GPid pid, int status, PhocServer *self)
     else
       g_warning ("Session terminated: %s (%d)", err->message, self->exit_status);
   }
-  if (!(self->debug_flags & PHOC_SERVER_DEBUG_FLAG_NO_QUIT))
-    g_main_loop_quit (self->mainloop);
+  if (!(self->debug_flags & PHOC_SERVER_DEBUG_FLAG_NO_QUIT)) {
+    if (!has_active_wayland_clients (self)) {
+      g_main_loop_quit (self->mainloop);
+    } else if (!self->shutdown_drain_id) {
+      self->shutdown_drain_ticks = 0;
+      self->shutdown_drain_id = g_timeout_add (PHOC_SHUTDOWN_DRAIN_INTERVAL_MS,
+                                               on_shutdown_drain,
+                                               self);
+    }
+  }
 }
 
 
@@ -271,7 +365,12 @@ phoc_startup_session_in_idle (gpointer data)
                      on_child_setup, self, &pid, &err)) {
     g_child_watch_add (pid, (GChildWatchFunc)on_session_exit, self);
     self->session_pid = pid;
-    g_unix_signal_add (SIGTERM, on_shutdown_signal, self);
+    if (!self->sigterm_source_id)
+      self->sigterm_source_id = g_unix_signal_add (SIGTERM, on_shutdown_signal, self);
+    if (!self->sighup_source_id)
+      self->sighup_source_id = g_unix_signal_add (SIGHUP, on_hangup_signal, self);
+    if (!self->sigint_source_id)
+      self->sigint_source_id = g_unix_signal_add (SIGINT, on_shutdown_signal, self);
   } else {
     g_critical ("Failed to launch session: %s", err->message);
     g_main_loop_quit (self->mainloop);
@@ -557,6 +656,10 @@ phoc_server_dispose (GObject *object)
 {
   PhocServer *self = PHOC_SERVER (object);
 
+  g_clear_handle_id (&self->shutdown_drain_id, g_source_remove);
+  g_clear_handle_id (&self->sigterm_source_id, g_source_remove);
+  g_clear_handle_id (&self->sighup_source_id, g_source_remove);
+  g_clear_handle_id (&self->sigint_source_id, g_source_remove);
   wl_display_destroy_clients (self->wl_display);
 
   g_clear_object (&self->input);
@@ -723,6 +826,9 @@ phoc_server_setup (PhocServer     *self,
   self->config = config;
   self->flags = flags;
   self->mainloop = mainloop;
+  self->signal_sent = FALSE;
+  self->signal_sent_us = 0;
+  self->shutdown_drain_ticks = 0;
   self->desktop = phoc_desktop_new ();
   self->input = phoc_input_new ();
   self->session_exec = g_strdup (exec);
