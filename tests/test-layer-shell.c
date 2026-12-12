@@ -624,6 +624,60 @@ test_layer_shell_remap_after_unmap (void)
 }
 
 
+static void
+handle_offscreen_frame_done (void *data, struct wl_callback *callback, uint32_t callback_data)
+{
+  gboolean *done = data;
+
+  *done = TRUE;
+  wl_callback_destroy (callback);
+}
+
+
+static const struct wl_callback_listener offscreen_frame_listener = {
+  .done = handle_offscreen_frame_done,
+};
+
+
+static gboolean
+test_client_layer_shell_offscreen_frame_done (PhocTestClientGlobals *globals, gpointer data)
+{
+  PhocTestLayerSurface *ls;
+  struct wl_callback *cb;
+  gboolean frame_done = FALSE;
+
+  ls = phoc_test_layer_surface_new (globals, WIDTH, HEIGHT,
+                                    PHOC_TEST_OPAQUE | PHOC_TEST_GREEN,
+                                    ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM, 0);
+  g_assert_nonnull (ls);
+
+  /* Slide completely off-screen (like rudder OSK before unfolding) and request a frame */
+  zwlr_layer_surface_v1_set_margin (ls->layer_surface, 0, 0, -HEIGHT, 0);
+  cb = wl_surface_frame (ls->wl_surface);
+  wl_callback_add_listener (cb, &offscreen_frame_listener, &frame_done);
+  wl_surface_attach (ls->wl_surface, ls->buffer.wl_buffer, 0, 0);
+  wl_surface_damage (ls->wl_surface, 0, 0, ls->width, ls->height);
+  wl_surface_commit (ls->wl_surface);
+  wl_display_flush (globals->display);
+
+  g_usleep (50 * 1000);
+  wl_display_roundtrip (globals->display);
+  g_assert_true (frame_done);
+
+  phoc_test_layer_surface_free (ls);
+  return TRUE;
+}
+
+
+static void
+test_layer_shell_offscreen_frame_done (void)
+{
+  PhocTestClientIface iface = { .client_run = test_client_layer_shell_offscreen_frame_done };
+
+  phoc_test_client_run (TEST_PHOC_CLIENT_TIMEOUT, &iface, NULL);
+}
+
+
 int
 main (int argc, char *argv[])
 {
@@ -637,6 +691,7 @@ main (int argc, char *argv[])
                  test_layer_shell_pending_configure_cleanup);
   PHOC_TEST_ADD ("/phoc/layer-shell/zero_output", test_layer_shell_zero_output);
   PHOC_TEST_ADD ("/phoc/layer-shell/remap_after_unmap", test_layer_shell_remap_after_unmap);
+  PHOC_TEST_ADD ("/phoc/layer-shell/offscreen_frame_done", test_layer_shell_offscreen_frame_done);
 
   return g_test_run ();
 }

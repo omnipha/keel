@@ -21,7 +21,10 @@
 #include "subsurface.h"
 #include "utils.h"
 
+#include <time.h>
 #include <wlr/types/wlr_buffer.h>
+
+#define PHOC_LAYER_OFFSCREEN_FRAME_DONE_MS 16
 
 /**
  * PhocLayerSurface:
@@ -217,6 +220,89 @@ phoc_layer_surface_remove_frame_callback (PhocAnimatable *iface, guint id)
 
 
 static void
+has_frame_callback_iter (struct wlr_surface *wlr_surface, int sx, int sy, void *data)
+{
+  gboolean *has_cb = data;
+
+  if (!wl_list_empty (&wlr_surface->current.frame_callback_list))
+    *has_cb = TRUE;
+}
+
+
+static void
+send_frame_done_iter (struct wlr_surface *wlr_surface, int sx, int sy, void *data)
+{
+  struct timespec *now = data;
+
+  wlr_surface_send_frame_done (wlr_surface, now);
+}
+
+
+static void
+send_offscreen_frame_done (gpointer user_data)
+{
+  PhocLayerSurface *self = PHOC_LAYER_SURFACE (user_data);
+  struct timespec now;
+
+  self->frame_done_timer = 0;
+  if (!self->mapped || !self->layer_surface || !self->layer_surface->surface)
+    return;
+
+  clock_gettime (CLOCK_MONOTONIC, &now);
+  wlr_layer_surface_v1_for_each_surface (self->layer_surface, send_frame_done_iter, &now);
+}
+
+
+static gboolean
+layer_surface_is_visible_on_output (PhocLayerSurface *self, PhocOutput *output)
+{
+  struct wlr_surface *wlr_surface = self->layer_surface->surface;
+  struct wlr_box out_box = { 0 };
+  struct wlr_box intersection;
+
+  if (!output || !output->wlr_output || !output->wlr_output->enabled)
+    return FALSE;
+
+  if (!wlr_surface_has_buffer (wlr_surface))
+    return FALSE;
+
+  wlr_output_effective_resolution (output->wlr_output, &out_box.width, &out_box.height);
+  return wlr_box_intersection (&intersection, &out_box, &self->geo);
+}
+
+
+/**
+ * send_frame_done_if_not_visible:
+ * @self: The #PhocLayerSurface
+ *
+ * When a mapped layer surface is positioned outside the output (e.g. during an
+ * unfold animation starting off-screen) or its output is disabled, the output
+ * frame loop skips `wlr_surface_send_frame_done`, stalling client animations.
+ * Schedule a 60 Hz fallback callback while frame callbacks are pending.
+ */
+static void
+send_frame_done_if_not_visible (PhocLayerSurface *self)
+{
+  PhocOutput *output = phoc_layer_surface_get_output (self);
+  gboolean has_cb = FALSE;
+
+  if (!self->mapped || self->frame_done_timer || !self->layer_surface)
+    return;
+
+  if (layer_surface_is_visible_on_output (self, output))
+    return;
+
+  wlr_layer_surface_v1_for_each_surface (self->layer_surface, has_frame_callback_iter, &has_cb);
+  if (!has_cb)
+    return;
+
+  self->frame_done_timer = g_timeout_add_once (PHOC_LAYER_OFFSCREEN_FRAME_DONE_MS,
+                                               send_offscreen_frame_done,
+                                               self);
+}
+
+
+static void
 handle_surface_commit (struct wl_listener *listener, void *data)
 {
   PhocLayerSurface *self = wl_container_of (listener, self, surface_commit);
@@ -287,6 +373,8 @@ handle_surface_commit (struct wl_listener *listener, void *data)
     phoc_layout_transaction_notify_layer_configured (phoc_layout_transaction_get_default ());
     self->pending_serial = 0;
   }
+
+  send_frame_done_if_not_visible (self);
 }
 
 
@@ -350,6 +438,7 @@ handle_map (struct wl_listener *listener, void *data)
 
   phoc_layer_shell_arrange (output);
   phoc_layer_shell_update_focus ();
+  send_frame_done_if_not_visible (self);
 }
 
 
@@ -392,6 +481,7 @@ handle_unmap (struct wl_listener *listener, void *data)
   PhocOutput *output = phoc_layer_surface_get_output (self);
 
   self->mapped = false;
+  g_clear_handle_id (&self->frame_done_timer, g_source_remove);
   clear_pending_serial (self);
 
   wl_list_remove (&self->new_subsurface.link);
@@ -510,6 +600,7 @@ phoc_layer_surface_finalize (GObject *object)
 
   g_assert (!self->layer_surface->surface->mapped);
 
+  g_clear_handle_id (&self->frame_done_timer, g_source_remove);
   clear_pending_serial (self);
   wl_list_remove (&self->link);
   if (output)
