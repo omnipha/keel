@@ -189,6 +189,48 @@ test_xdg_shell_toplevel_maximized_scale (void)
 }
 
 
+static gboolean
+test_client_xdg_shell_empty_app_id (PhocTestClientGlobals *globals, gpointer data)
+{
+  PhocTestXdgToplevelSurface *xs;
+
+  xs = phoc_test_xdg_toplevel_new_with_buffer (globals,
+                                               0, 0,
+                                               "empty-app-id",
+                                               PHOC_TEST_OPAQUE | PHOC_TEST_GREEN);
+  g_assert_nonnull (xs);
+
+  xdg_toplevel_set_app_id (xs->xdg_toplevel, "");
+  wl_surface_commit (xs->wl_surface);
+  wl_display_roundtrip (globals->display);
+
+  xdg_toplevel_set_app_id (xs->xdg_toplevel, "org.example.App");
+  wl_surface_commit (xs->wl_surface);
+  wl_display_roundtrip (globals->display);
+
+  xdg_toplevel_set_app_id (xs->xdg_toplevel, "");
+  wl_surface_commit (xs->wl_surface);
+  wl_display_roundtrip (globals->display);
+
+  phoc_test_xdg_toplevel_free (xs);
+
+  return TRUE;
+}
+
+
+static void
+test_xdg_shell_toplevel_empty_app_id (void)
+{
+  PhocTestClientIface iface = {
+    .server_prepare = test_client_xdg_shell_server_prepare,
+    .client_run     = test_client_xdg_shell_empty_app_id,
+    .debug_flags    = PHOC_SERVER_DEBUG_FLAG_DISABLE_ANIMATIONS,
+  };
+
+  phoc_test_client_run (TEST_PHOC_CLIENT_TIMEOUT, &iface, GINT_TO_POINTER (FALSE));
+}
+
+
 int
 main (int argc, char *argv[])
 {
@@ -199,6 +241,8 @@ main (int argc, char *argv[])
   PHOC_TEST_ADD ("/phoc/xdg-shell/toplevel/maximize/normal", test_xdg_shell_toplevel_maximized);
   PHOC_TEST_ADD ("/phoc/xdg-shell/toplevel/maximize/scale",
                  test_xdg_shell_toplevel_maximized_scale);
+  PHOC_TEST_ADD ("/phoc/xdg-shell/toplevel/empty-app-id",
+                 test_xdg_shell_toplevel_empty_app_id);
 
   return g_test_run ();
 }

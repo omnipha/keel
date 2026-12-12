@@ -3,3 +3,4 @@ directory=gmobile
 url=https://gitlab.gnome.org/World/Phosh/gmobile.git
 revision=v0.6.0_beta1
 depth=1
+diff_files = gmobile/0001-device-info-Load-display-panel-from-XDG-data-dirs.patch

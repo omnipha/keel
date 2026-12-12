@@ -19,6 +19,7 @@
 #include "view-private.h"
 #include "workspace.h"
 
+#include <gmobile.h>
 #include <wlr/types/wlr_subcompositor.h>
 #include <wlr/types/wlr_output_layout.h>
 
@@ -1709,7 +1710,7 @@ bind_scale_to_fit_setting (PhocView *self)
 
   g_clear_object (&priv->settings);
 
-  if (priv->app_id) {
+  if (!gm_str_is_null_or_empty (priv->app_id)) {
     g_autofree char *munged_app_id = munge_app_id (priv->app_id);
     g_autofree char *path = g_strconcat ("/sm/puri/phoc/application/", munged_app_id, "/", NULL);
     priv->settings = g_settings_new_with_path ("sm.puri.phoc.application", path);

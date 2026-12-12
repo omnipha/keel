@@ -8,6 +8,8 @@
 
 #include "testlib.h"
 
+#include <glib/gstdio.h>
+
 #include "phoc-types.h"
 #include "output-cutouts.h"
 #include "xx-cutouts-v1.h"
@@ -467,6 +469,87 @@ test_xx_cutouts_scale2_trans90 (void)
 }
 
 
+/* External XDG_DATA_HOME display panel lookup */
+static void
+test_xx_cutouts_external_panel (void)
+{
+  g_autoptr (GError) err = NULL;
+  g_autoptr (CutoutsInfo) result = cutouts_info_new (NULL);
+  g_autofree char *tmp_dir = NULL;
+  g_autofree char *gmobile_dir = NULL;
+  g_autofree char *panel_dir = NULL;
+  g_autofree char *panel_path = NULL;
+  g_autofree char *prev_data_home = g_strdup (g_getenv ("XDG_DATA_HOME"));
+  Cutout cutout;
+
+  tmp_dir = g_dir_make_tmp ("keel-cutout-XXXXXX", &err);
+  g_assert_no_error (err);
+
+  gmobile_dir = g_build_filename (tmp_dir, "gmobile", NULL);
+  panel_dir = g_build_filename (gmobile_dir, "display-panels", NULL);
+  g_assert_cmpint (g_mkdir_with_parents (panel_dir, 0755), ==, 0);
+
+  panel_path = g_build_filename (panel_dir, "omnipha,test-cutout.json", NULL);
+  g_file_set_contents (panel_path,
+                       "{\n"
+                       "  \"name\": \"Samsung Galaxy S10+\",\n"
+                       "  \"x-res\": 1440,\n"
+                       "  \"y-res\": 3040,\n"
+                       "  \"border-radius\": 120,\n"
+                       "  \"width\": 70,\n"
+                       "  \"height\": 147,\n"
+                       "  \"cutouts\": [\n"
+                       "    {\n"
+                       "      \"name\": \"camera-pill\",\n"
+                       "      \"path\": \"M 1220,38 L 1340,38 A 48,48 0 0 1 1388,86 A 48,48 0 0 1 1340,134 L 1220,134 A 48,48 0 0 1 1172,86 A 48,48 0 0 1 1220,38 Z\"\n"
+                       "    }\n"
+                       "  ]\n"
+                       "}\n",
+                       -1,
+                       &err);
+  g_assert_no_error (err);
+
+  g_setenv ("XDG_DATA_HOME", tmp_dir, TRUE);
+
+  PhocTestClientIface iface = {
+    .server_prepare = test_client_xx_cutouts_common_server_prepare,
+    .client_run     = test_client_xx_cutouts_common_client_run,
+    .debug_flags    = PHOC_SERVER_DEBUG_FLAG_FAKE_BUILTIN,
+    .compatibles    = (const char * const[]){ "omnipha,test-cutout", NULL },
+    .output_config  = (PhocTestOutputConfig){
+      .width = 1440,
+      .height = 3040,
+      .scale = 3,
+      .transform = WL_OUTPUT_TRANSFORM_NORMAL,
+    },
+  };
+
+  phoc_test_client_run (TEST_PHOC_CLIENT_TIMEOUT, &iface, result);
+
+  if (prev_data_home)
+    g_setenv ("XDG_DATA_HOME", prev_data_home, TRUE);
+  else
+    g_unsetenv ("XDG_DATA_HOME");
+
+  g_unlink (panel_path);
+  g_rmdir (panel_dir);
+  g_rmdir (gmobile_dir);
+  g_rmdir (tmp_dir);
+
+  g_assert_true (result->configured);
+  g_assert_cmpint (result->current.corners->len, ==, 4);
+  for (int i = 0; i < PHOC_NUM_CORNERS; i++) {
+    phoc_assert_cmpcorner (&g_array_index (result->current.corners, PhocCutoutCorner, i),
+                           &((PhocCutoutCorner){ i, 40 }));
+  }
+
+  g_assert_cmpint (result->current.cutouts->len, ==, 1);
+  cutout = g_array_index (result->current.cutouts, Cutout, 0);
+  g_assert_cmpint (cutout.box.width, >, 0);
+  g_assert_cmpint (cutout.box.height, >, 0);
+}
+
+
 int
 main (int argc, char *argv[])
 {
@@ -478,6 +561,7 @@ main (int argc, char *argv[])
   PHOC_TEST_ADD ("/phoc/xx-cutouts/scale2", test_xx_cutouts_scale2);
   PHOC_TEST_ADD ("/phoc/xx-cutouts/scale1-trans90", test_xx_cutouts_scale1_trans90);
   PHOC_TEST_ADD ("/phoc/xx-cutouts/scale2-trans90", test_xx_cutouts_scale2_trans90);
+  PHOC_TEST_ADD ("/phoc/xx-cutouts/external-panel", test_xx_cutouts_external_panel);
 
   return g_test_run ();
 }

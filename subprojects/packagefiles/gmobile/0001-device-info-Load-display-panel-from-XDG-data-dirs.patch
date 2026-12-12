@@ -1,0 +1,103 @@
+diff --git a/src/gm-device-info.c b/src/gm-device-info.c
+index 23cb277..53b998e 100644
+--- a/src/gm-device-info.c
++++ b/src/gm-device-info.c
+@@ -11,6 +11,8 @@
+ #include "gm-device-info.h"
+ #include "gm-display-panel.h"
+ 
++#include <string.h>
++
+ #define GM_RESOURCE_PREFIX "/org/gnome/gmobile/"
+ #define GM_DISPLAY_PANEL_RESOURCE_PREFIX GM_RESOURCE_PREFIX "devices/display-panels/"
+ 
+@@ -19,8 +21,8 @@
+  *
+  * Get device dependent information.
+  *
+- * Allows to query device dependent information from different
+- * sources (currently we only look a the built-in gresources).
++ * Allows to query device dependent information from built-in gresources
++ * with an XDG data-dir fallback under `gmobile/display-panels/`.
+  *
+  * The lookups are currently based on device tree compatibles.
+  * See [func@device_tree_get_compatibles].
+@@ -143,6 +145,69 @@ gm_device_info_new (const char * const compatibles[])
+                                        NULL));
+ }
+ 
++static GmDisplayPanel *
++load_display_panel_from_dir (const char *base_dir, const char *compatible)
++{
++  g_autofree char *filename = NULL;
++  g_autofree char *path = NULL;
++  g_autofree char *data = NULL;
++  g_autoptr (GError) err = NULL;
++  GmDisplayPanel *panel;
++
++  if (base_dir == NULL || compatible == NULL || compatible[0] == '\0' ||
++      strchr (compatible, '/') != NULL) {
++    return NULL;
++  }
++
++  filename = g_strdup_printf ("%s.json", compatible);
++  path = g_build_filename (base_dir, "gmobile", "display-panels", filename, NULL);
++  if (!g_file_test (path, G_FILE_TEST_IS_REGULAR))
++    return NULL;
++
++  if (!g_file_get_contents (path, &data, NULL, &err)) {
++    g_warning ("Failed to read display panel file %s: %s", path, err->message);
++    return NULL;
++  }
++
++  panel = gm_display_panel_new_from_data (data, &err);
++  if (!panel) {
++    g_warning ("Failed to parse display panel file %s: %s", path, err->message);
++    return NULL;
++  }
++
++  g_debug ("Loaded external display panel from %s", path);
++  return panel;
++}
++
++
++static GmDisplayPanel *
++load_display_panel_from_data_dirs (const char * const *compatibles)
++{
++  const char * const *system_dirs = g_get_system_data_dirs ();
++  const char *xdg_data_home = g_getenv ("XDG_DATA_HOME");
++  const char *user_dir = (xdg_data_home && xdg_data_home[0] != '\0') ? xdg_data_home : g_get_user_data_dir ();
++
++  if (compatibles == NULL)
++    return NULL;
++
++  for (int i = 0; compatibles[i] != NULL; i++) {
++    GmDisplayPanel *panel;
++
++    panel = load_display_panel_from_dir (user_dir, compatibles[i]);
++    if (panel)
++      return panel;
++
++    for (int j = 0; system_dirs && system_dirs[j] != NULL; j++) {
++      panel = load_display_panel_from_dir (system_dirs[j], compatibles[i]);
++      if (panel)
++        return panel;
++    }
++  }
++
++  return NULL;
++}
++
++
+ /**
+  * gm_device_info_get_display_panel:
+  * @self: The device info
+@@ -177,5 +242,8 @@ gm_device_info_get_display_panel (GmDeviceInfo *self)
+     }
+   }
+ 
++  if (self->panel == NULL)
++    self->panel = load_display_panel_from_data_dirs ((const char * const *)self->compatibles);
++
+   return self->panel;
+ }
