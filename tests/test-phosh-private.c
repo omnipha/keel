@@ -492,11 +492,24 @@ test_client_phosh_private_kbevent_simple (PhocTestClientGlobals *globals, gpoint
   /* Allowing to bind a already bound key with an additional accelerator is o.k. */
   phosh_private_keyboard_event_grab_accelerator_request (test1->kbevent,
                                                          "<SHIFT>" RAISE_VOL_KEY);
+  phosh_private_keyboard_event_grab_accelerator_request (test1->kbevent,
+                                                         "XF86ScreenSaver");
   wl_display_dispatch (globals->display);
   wl_display_roundtrip (globals->display);
 
   g_assert_cmpint (test1->grab_status, ==, GRAB_STATUS_OK);
   g_assert_cmpint (test2->grab_status, ==, GRAB_STATUS_UNKNOWN);
+
+  test1->grab_status = GRAB_STATUS_UNKNOWN;
+  test2->grab_status = GRAB_STATUS_UNKNOWN;
+
+  /* XF86Screensaver is a distinct keysym from XF86ScreenSaver */
+  phosh_private_keyboard_event_grab_accelerator_request (test2->kbevent,
+                                                         "XF86Screensaver");
+  wl_display_dispatch (globals->display);
+  wl_display_roundtrip (globals->display);
+
+  g_assert_cmpint (test2->grab_status, ==, GRAB_STATUS_OK);
 
   test1->grab_status = GRAB_STATUS_UNKNOWN;
   test2->grab_status = GRAB_STATUS_UNKNOWN;
