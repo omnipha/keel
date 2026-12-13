@@ -700,6 +700,18 @@ phoc_seat_handle_destroy (struct wl_listener *listener, void *data)
 
 
 static gboolean
+keyboard_is_usable (PhocKeyboard *keyboard)
+{
+  /* If it's not managed by libinput (e.g. virtual keyboard) we
+     have no idea so we can only assume it's usable. */
+  if (!phoc_input_device_get_is_libinput (PHOC_INPUT_DEVICE (keyboard)))
+    return TRUE;
+
+  return phoc_input_device_get_is_keyboard (PHOC_INPUT_DEVICE (keyboard));
+}
+
+
+static gboolean
 seat_has_keyboard (PhocSeat *self)
 {
   if (self->keyboards == NULL)
@@ -708,16 +720,30 @@ seat_has_keyboard (PhocSeat *self)
   for (GSList *l = self->keyboards; l; l = l->next) {
     PhocKeyboard *keyboard = PHOC_KEYBOARD (l->data);
 
-    /* If it's not managed by libinput (e.g. virtual keyboard) we
-       have no idea so we can only assume it's usable. */
-    if (!phoc_input_device_get_is_libinput (PHOC_INPUT_DEVICE (keyboard)))
-      return TRUE;
-
-    if (phoc_input_device_get_is_keyboard (PHOC_INPUT_DEVICE (keyboard)))
+    if (keyboard_is_usable (keyboard))
       return TRUE;
   }
 
   return FALSE;
+}
+
+
+static PhocKeyboard *
+seat_find_fallback_keyboard (PhocSeat *self)
+{
+  PhocKeyboard *first = NULL;
+
+  for (GSList *l = self->keyboards; l; l = l->next) {
+    PhocKeyboard *keyboard = PHOC_KEYBOARD (l->data);
+
+    if (first == NULL)
+      first = keyboard;
+
+    if (keyboard_is_usable (keyboard))
+      return keyboard;
+  }
+
+  return first;
 }
 
 
@@ -792,11 +818,31 @@ phoc_seat_add_input_mapping_settings (PhocSeat *self, PhocInputDevice *device)
 static void
 on_keyboard_destroy (PhocSeat *self, PhocKeyboard *keyboard)
 {
+  struct wlr_keyboard *destroyed_kbd;
+  struct wlr_keyboard *active_kbd;
+
   g_assert (PHOC_IS_SEAT (self));
   g_assert (PHOC_IS_KEYBOARD (keyboard));
 
+  destroyed_kbd = wlr_keyboard_from_input_device (
+    phoc_input_device_get_device (PHOC_INPUT_DEVICE (keyboard)));
+  active_kbd = wlr_seat_get_keyboard (self->seat);
+
   self->keyboards = g_slist_remove (self->keyboards, keyboard);
   g_object_unref (keyboard);
+
+  if (active_kbd == NULL || active_kbd == destroyed_kbd) {
+    PhocKeyboard *fallback = seat_find_fallback_keyboard (self);
+    struct wlr_keyboard *next_kbd = NULL;
+
+    if (fallback) {
+      struct wlr_input_device *fb_dev =
+        phoc_input_device_get_device (PHOC_INPUT_DEVICE (fallback));
+      next_kbd = wlr_keyboard_from_input_device (fb_dev);
+    }
+    wlr_seat_set_keyboard (self->seat, next_kbd);
+  }
+
   seat_update_capabilities (self);
 }
 
@@ -842,7 +888,12 @@ seat_add_keyboard (PhocSeat *seat, struct wlr_input_device *device)
                             G_CALLBACK (on_keyboard_activity),
                             seat);
 
-  wlr_seat_set_keyboard (seat->seat, wlr_keyboard_from_input_device (device));
+  struct wlr_keyboard *wlr_keyboard = wlr_keyboard_from_input_device (device);
+
+  /* Avoid letting key-only libinput devices (power/volume/headset keys)
+     clobber an already active usable keyboard and its keymap. */
+  if (wlr_seat_get_keyboard (seat->seat) == NULL || keyboard_is_usable (keyboard))
+    wlr_seat_set_keyboard (seat->seat, wlr_keyboard);
 }
 
 static void
