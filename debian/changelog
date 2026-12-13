@@ -1,3 +1,13 @@
+keel (0.59.0-1omnipha8) trixie; urgency=medium
+
+  * Guard empty app-id and load display panels from XDG data dirs (#23),
+    prefer exact case for uncased XKB keysyms (#24), fix off-screen
+    frame_done and session teardown (#25), survive session bus restart and
+    SIGTERM lingering Wayland clients on drain (#26), and map pre-committed
+    Xwayland buffers on associate with synced screenshot waits (#27).
+
+ -- Omnipha Contributors <dev@omnipha.invalid>  Sun, 13 Dec 2026 14:18:00 +0000
+
 keel (0.59.0-1omnipha7) trixie; urgency=medium
 
   * Fix layer-surface configure timeout leaks, zero/disabled-output handling,
