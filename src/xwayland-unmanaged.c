@@ -255,6 +255,12 @@ handle_associate (struct wl_listener *listener, void *data)
   self->unmap.notify = handle_unmap;
 
   self->state |= PHOC_XWAYLAND_SURFACE_STATE_ASSOCIATED;
+
+  if (!wlr_xwayland_surface->surface->mapped &&
+      wlr_surface_has_buffer (wlr_xwayland_surface->surface)) {
+    g_debug ("Mapping pre-committed unmanaged XWayland surface %p on associate", self);
+    wlr_surface_map (wlr_xwayland_surface->surface);
+  }
 }
 
 

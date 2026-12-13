@@ -536,6 +536,11 @@ handle_associate (struct wl_listener *listener, void *data)
   self->unmap.notify = handle_unmap;
   wl_signal_add (&xwayland_surface->surface->events.map, &self->map);
   self->map.notify = handle_map;
+
+  if (!xwayland_surface->surface->mapped && wlr_surface_has_buffer (xwayland_surface->surface)) {
+    g_debug ("Mapping pre-committed XWayland surface %p on associate", self);
+    wlr_surface_map (xwayland_surface->surface);
+  }
 }
 
 
