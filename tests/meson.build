@@ -44,6 +44,7 @@ tests = [
   'phosh-private',
   'property-easer',
   'run',
+  'seat',
   'settings',
   'server',
   'timed-animation',
