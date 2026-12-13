@@ -4,7 +4,7 @@ The Omnipha phone compositor, based on wlroots. Runs deck and its apps on Omniph
 
 Part of [Omnipha](https://github.com/omnipha): kernels and userspace for current phones, running Debian. keel is an independent fork of [phoc](https://gitlab.gnome.org/World/Phosh/phoc) (v0.59.0) and is developed here from now on. It is not affiliated with or endorsed by the upstream project.
 
-keel is part of a three-repo set: [deck](https://github.com/omnipha/deck) (shell), keel (compositor), [rudder](https://github.com/omnipha/rudder) (on-screen keyboard).
+keel is part of a three-repo set: [deck](https://github.com/omnipha/deck) (shell), keel (compositor), [rudder](https://github.com/omnipha/rudder) (on-screen keyboard). The shared mobile Chromium setup for this stack lives in [deck (`contrib/console-ui/`)](https://github.com/omnipha/deck/tree/main/contrib/console-ui).
 
 ## Status
 
