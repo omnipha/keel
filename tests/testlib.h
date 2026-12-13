@@ -190,6 +190,9 @@ void            phoc_test_xdg_update_buffer (PhocTestClientGlobals      *globals
 gboolean phoc_test_buffer_equal (PhocTestBuffer *buf1, PhocTestBuffer *buf2);
 gboolean phoc_test_buffer_save (PhocTestBuffer *buffer, const char *filename);
 gboolean phoc_test_buffer_matches_screenshot (PhocTestBuffer *buffer, const char *filename);
+gboolean phoc_test_wait_for_screenshot (PhocTestClientGlobals *globals,
+                                        const char            *filename,
+                                        guint                  timeout_ms);
 void     phoc_test_buffer_free (PhocTestBuffer *buffer);
 
 #define _phoc_test_screenshot_name(l, f, n) \
@@ -214,6 +217,18 @@ void     phoc_test_buffer_free (PhocTestBuffer *buffer);
     }                                                                                       \
     phoc_test_buffer_free (__s);                                                            \
     g_free (__f);                                                                           \
+} G_STMT_END
+
+/*
+ * phoc_assert_screenshot_timeout:
+ * @g: The client global object
+ * @f: The screenshot to compare the current output to
+ * @t: Timeout in milliseconds to wait for @f to match
+ */
+#define phoc_assert_screenshot_timeout(g, f, t) G_STMT_START {                              \
+    PhocTestClientGlobals *__wt_g = (g);                                                    \
+    if (!phoc_test_wait_for_screenshot (__wt_g, (f), (t)))                                  \
+      phoc_assert_screenshot (__wt_g, (f));                                                 \
 } G_STMT_END
 
 /**

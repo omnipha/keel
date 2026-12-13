@@ -942,8 +942,8 @@ phoc_test_buffer_save (PhocTestBuffer *buffer, const char *filename)
 
 G_DEFINE_AUTOPTR_CLEANUP_FUNC (cairo_surface_t, cairo_surface_destroy)
 
-gboolean
-phoc_test_buffer_matches_screenshot (PhocTestBuffer *buffer, const char *filename)
+static gboolean
+buffer_matches_screenshot (PhocTestBuffer *buffer, const char *filename, gboolean log_mismatch)
 {
   const char *msg;
   g_autoptr (cairo_surface_t) surface = cairo_image_surface_create_from_png (filename);
@@ -990,7 +990,8 @@ phoc_test_buffer_matches_screenshot (PhocTestBuffer *buffer, const char *filenam
   if (buffer->height != cairo_image_surface_get_height (surface) ||
       buffer->width != cairo_image_surface_get_width (surface) ||
       buffer->stride != cairo_image_surface_get_stride (surface)) {
-    g_test_message ("Metadata mismatch for %s", filename);
+    if (log_mismatch)
+      g_test_message ("Metadata mismatch for %s", filename);
     return FALSE;
   }
 
@@ -1001,11 +1002,54 @@ phoc_test_buffer_matches_screenshot (PhocTestBuffer *buffer, const char *filenam
   ret = TRUE;
   for (int i = 0; i < buffer->height * buffer->stride / 4; i++) {
     if ((l[i] & mask) != (r[i] & mask)) {
+      if (!log_mismatch)
+        return FALSE;
       g_test_message ("Mismatch: %d: 0x%x 0x%x for %s", i, l[i], r[i], filename);
       ret = FALSE;
     }
   }
   return ret;
+}
+
+gboolean
+phoc_test_buffer_matches_screenshot (PhocTestBuffer *buffer, const char *filename)
+{
+  return buffer_matches_screenshot (buffer, filename, TRUE);
+}
+
+/**
+ * phoc_test_wait_for_screenshot:
+ * @globals: The client global object
+ * @filename: The screenshot filename under `screenshots/`
+ * @timeout_ms: Maximum wait time in milliseconds
+ *
+ * Polls output screencopy frames until the captured buffer matches @filename
+ * or @timeout_ms elapses.
+ *
+ * Returns: %TRUE if a matching frame was observed within @timeout_ms
+ */
+gboolean
+phoc_test_wait_for_screenshot (PhocTestClientGlobals *globals,
+                               const char            *filename,
+                               guint                  timeout_ms)
+{
+  g_autofree char *path = g_test_build_filename (G_TEST_DIST, "screenshots", filename, NULL);
+  gint64 deadline = g_get_monotonic_time () + (gint64) timeout_ms * G_TIME_SPAN_MILLISECOND;
+
+  while (TRUE) {
+    PhocTestBuffer *buf = phoc_test_client_capture_output (globals, &globals->output);
+    gboolean matched = buffer_matches_screenshot (buf, path, FALSE);
+
+    phoc_test_buffer_free (buf);
+    if (matched)
+      return TRUE;
+
+    if (g_get_monotonic_time () >= deadline)
+      return FALSE;
+
+    g_usleep (20 * 1000);
+    wl_display_roundtrip (globals->display);
+  }
 }
 
 void

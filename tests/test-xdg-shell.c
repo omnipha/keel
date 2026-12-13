@@ -28,10 +28,10 @@ test_client_xdg_shell_normal (PhocTestClientGlobals *globals, gpointer data)
                                                      NULL,
                                                      PHOC_TEST_OPAQUE | PHOC_TEST_GREEN);
   g_assert_nonnull (ls_green);
-  phoc_assert_screenshot (globals, "test-xdg-shell-normal-1.png");
+  phoc_assert_screenshot_timeout (globals, "test-xdg-shell-normal-1.png", 500);
 
   phoc_test_xdg_toplevel_free (ls_green);
-  phoc_assert_screenshot (globals, "empty.png");
+  phoc_assert_screenshot_timeout (globals, "empty.png", 500);
 
   return TRUE;
 }
@@ -47,10 +47,10 @@ test_client_xdg_shell_auto_maximized (PhocTestClientGlobals *globals, gpointer d
                                                      NULL,
                                                      PHOC_TEST_OPAQUE | PHOC_TEST_GREEN);
   g_assert_nonnull (ls_green);
-  phoc_assert_screenshot (globals, "test-xdg-shell-maximized-1.png");
+  phoc_assert_screenshot_timeout (globals, "test-xdg-shell-maximized-1.png", 500);
 
   phoc_test_xdg_toplevel_free (ls_green);
-  phoc_assert_screenshot (globals, "empty.png");
+  phoc_assert_screenshot_timeout (globals, "empty.png", 500);
 
   return TRUE;
 }
@@ -68,19 +68,19 @@ test_client_xdg_shell_toplevel_maximized (PhocTestClientGlobals *globals, gpoint
   /* Maximize */
   zwlr_foreign_toplevel_handle_v1_set_maximized (xs->foreign_toplevel->handle);
   wl_surface_commit (xs->wl_surface);
-  wl_display_dispatch (globals->display);
+  wl_display_roundtrip (globals->display);
   /* We got the maximized size, update the buffer */
   phoc_test_xdg_update_buffer (globals, xs, color);
-  phoc_assert_screenshot (globals, "test-xdg-shell-maximized-1.png");
+  phoc_assert_screenshot_timeout (globals, "test-xdg-shell-maximized-1.png", 500);
 
   /* Back to normal state */
   zwlr_foreign_toplevel_handle_v1_unset_maximized (xs->foreign_toplevel->handle);
-  wl_display_dispatch (globals->display);
+  wl_display_roundtrip (globals->display);
   phoc_test_xdg_update_buffer (globals, xs, color);
-  phoc_assert_screenshot (globals, "test-xdg-shell-normal-1.png");
+  phoc_assert_screenshot_timeout (globals, "test-xdg-shell-normal-1.png", 500);
 
   phoc_test_xdg_toplevel_free (xs);
-  phoc_assert_screenshot (globals, "empty.png");
+  phoc_assert_screenshot_timeout (globals, "empty.png", 500);
 
   return TRUE;
 }
@@ -98,19 +98,19 @@ test_client_xdg_shell_toplevel_maximized_scale (PhocTestClientGlobals *globals, 
   /* Maximize */
   zwlr_foreign_toplevel_handle_v1_set_maximized (xs->foreign_toplevel->handle);
   wl_surface_commit (xs->wl_surface);
-  wl_display_dispatch (globals->display);
+  wl_display_roundtrip (globals->display);
   /* We got the maximized size, update the buffer */
   phoc_test_xdg_update_buffer (globals, xs, color);
-  phoc_assert_screenshot (globals, "test-xdg-shell-maximized-2.5.png");
+  phoc_assert_screenshot_timeout (globals, "test-xdg-shell-maximized-2.5.png", 500);
 
   /* Back to normal state */
   zwlr_foreign_toplevel_handle_v1_unset_maximized (xs->foreign_toplevel->handle);
-  wl_display_dispatch (globals->display);
+  wl_display_roundtrip (globals->display);
   phoc_test_xdg_update_buffer (globals, xs, color);
-  phoc_assert_screenshot (globals, "test-xdg-shell-normal-2.5.png");
+  phoc_assert_screenshot_timeout (globals, "test-xdg-shell-normal-2.5.png", 500);
 
   phoc_test_xdg_toplevel_free (xs);
-  phoc_assert_screenshot (globals, "empty-2.5.png");
+  phoc_assert_screenshot_timeout (globals, "empty-2.5.png", 500);
 
   return TRUE;
 }

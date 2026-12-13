@@ -45,16 +45,14 @@ on_xcb_fd (int fd, GIOCondition condition, gpointer user_data)
   if ((event->response_type & 0x7f) == XCB_MAP_NOTIFY) {
     g_test_message ("Xcb Window mapped, taking screenshot");
     cdata->mapped = TRUE;
-    usleep (20 * 1000);
-    phoc_assert_screenshot (cdata->globals, "test-xwayland-simple-1.png");
+    phoc_assert_screenshot_timeout (cdata->globals, "test-xwayland-simple-1.png", 1000);
     g_test_message ("Unmapping window");
     xcb_unmap_window (cdata->conn, cdata->window);
     xcb_flush (cdata->conn);
   } else if ((event->response_type & 0x7f) == XCB_UNMAP_NOTIFY) {
     g_test_message ("Xcb Window unmapped, taking screenshot");
     cdata->unmapped = TRUE;
-    usleep (20 * 1000);
-    phoc_assert_screenshot (cdata->globals, "empty.png");
+    phoc_assert_screenshot_timeout (cdata->globals, "empty.png", 1000);
     g_main_loop_quit (cdata->loop);
   }
 
@@ -137,7 +135,7 @@ test_client_xwayland_simple (PhocTestClientGlobals *globals, gpointer data)
 
   xcb_disconnect (cdata.conn);
 
-  phoc_assert_screenshot (globals, "empty.png");
+  phoc_assert_screenshot_timeout (globals, "empty.png", 1000);
 
   return TRUE;
 }
