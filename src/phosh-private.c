@@ -425,7 +425,7 @@ thumbnail_frame_handle_copy (struct wl_client   *wl_client,
     return;
   }
 
-  if (!frame->view) {
+  if (!frame->view || !frame->view->wlr_surface) {
     zwlr_screencopy_frame_v1_send_failed (frame->resource);
     return;
   }
@@ -534,7 +534,7 @@ handle_get_thumbnail (struct wl_client *client,
   }
 
   PhocView *view = toplevel_handle->data;
-  if (!view) {
+  if (!view || !view->wlr_surface) {
     zwlr_screencopy_frame_v1_send_failed (frame->resource);
     return;
   }

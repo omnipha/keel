@@ -183,6 +183,105 @@ test_phosh_private_thumbnail_view_gone (void)
 }
 
 
+static void
+get_thumbnail_handle_buffer (void                            *data,
+                             struct zwlr_screencopy_frame_v1 *frame,
+                             uint32_t                         format,
+                             uint32_t                         width,
+                             uint32_t                         height,
+                             uint32_t                         stride)
+{
+}
+
+
+static void
+get_thumbnail_handle_flags (void                            *data,
+                            struct zwlr_screencopy_frame_v1 *frame,
+                            uint32_t                         flags)
+{
+}
+
+
+static void
+get_thumbnail_handle_ready (void                            *data,
+                            struct zwlr_screencopy_frame_v1 *frame,
+                            uint32_t                         tv_sec_hi,
+                            uint32_t                         tv_sec_lo,
+                            uint32_t                         tv_nsec)
+{
+}
+
+
+static void
+get_thumbnail_handle_failed (void                            *data,
+                             struct zwlr_screencopy_frame_v1 *frame)
+{
+  gboolean *failed = data;
+
+  *failed = TRUE;
+}
+
+
+static const struct zwlr_screencopy_frame_v1_listener get_thumbnail_gone_listener = {
+  .buffer = get_thumbnail_handle_buffer,
+  .flags = get_thumbnail_handle_flags,
+  .ready = get_thumbnail_handle_ready,
+  .failed = get_thumbnail_handle_failed,
+};
+
+
+static gboolean
+test_client_phosh_private_get_thumbnail_view_gone (PhocTestClientGlobals *globals, gpointer unused)
+{
+  PhocTestXdgToplevelSurface *toplevel;
+  PhocTestWlrForeignToplevel *foreign_toplevel;
+  struct zwlr_foreign_toplevel_handle_v1 *handle;
+  struct zwlr_screencopy_frame_v1 *frame;
+  struct wl_event_queue *queue;
+  gboolean failed = FALSE;
+
+  toplevel = phoc_test_xdg_toplevel_new_with_buffer (globals,
+                                                     0, 0,
+                                                     "gone-screencopy",
+                                                     PHOC_TEST_OPAQUE | PHOC_TEST_GREEN);
+  g_assert_nonnull (toplevel);
+  foreign_toplevel = toplevel->foreign_toplevel;
+  handle = foreign_toplevel->handle;
+
+  queue = wl_display_create_queue (globals->display);
+  wl_proxy_set_queue ((struct wl_proxy *)handle, queue);
+
+  phoc_test_xdg_toplevel_free (toplevel);
+  g_assert_cmpint (wl_display_roundtrip (globals->display), !=, -1);
+
+  frame = phosh_private_get_thumbnail (globals->phosh, handle, 100, 100);
+  g_assert_nonnull (frame);
+  zwlr_screencopy_frame_v1_add_listener (frame, &get_thumbnail_gone_listener, &failed);
+
+  g_assert_cmpint (wl_display_roundtrip (globals->display), !=, -1);
+  g_assert_true (failed);
+
+  zwlr_screencopy_frame_v1_destroy (frame);
+  g_assert_cmpint (wl_display_roundtrip_queue (globals->display, queue), !=, -1);
+  g_assert_cmpint (g_slist_index (globals->wlr_foreign_toplevels, foreign_toplevel), ==, -1);
+  wl_event_queue_destroy (queue);
+
+  return TRUE;
+}
+
+
+static void
+test_phosh_private_get_thumbnail_view_gone (void)
+{
+  PhocTestClientIface iface = {
+    .client_run = test_client_phosh_private_get_thumbnail_view_gone,
+    .debug_flags = PHOC_SERVER_DEBUG_FLAG_DISABLE_ANIMATIONS,
+  };
+
+  phoc_test_client_run (TEST_PHOC_CLIENT_TIMEOUT, &iface, NULL);
+}
+
+
 static gboolean
 test_client_phosh_private_thumbnail_server_prepare (PhocServer *server, gpointer data)
 {
@@ -621,6 +720,7 @@ main (int argc, char *argv[])
   /* Client side rendered get_thumbnail interface */
   PHOC_TEST_ADD ("/phoc/phosh/thumbnail/simple", test_phosh_private_thumbnail_simple);
   PHOC_TEST_ADD ("/phoc/phosh/thumbnail/view-gone", test_phosh_private_thumbnail_view_gone);
+  PHOC_TEST_ADD ("/phoc/phosh/thumbnail/get-view-gone", test_phosh_private_get_thumbnail_view_gone);
   /* Compositor side rendered add_thumbnail_view / phosh_private_thumbnail interface */
   PHOC_TEST_ADD ("/phoc/phosh/thumbnail/view-damage", test_phosh_private_thumbnail_view_damage);
   PHOC_TEST_ADD ("/phoc/phosh/thumbnail/move-damage", test_phosh_private_thumbnail_move_damage);
