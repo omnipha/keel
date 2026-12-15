@@ -146,9 +146,9 @@ jobs:
   style:
     name: style
     runs-on: ubuntu-latest
-    # Uses Debian forky (matching build+test) for meson >= 1.5 (meson format -e),
+    # Uses Debian trixie for meson 1.7 (check-meson), Python 3.13 (check-style.py),
     # dpkg-dev (dpkg-parsechangelog), and uncrustify.
-    container: debian:forky
+    container: debian:trixie
     timeout-minutes: 10
     defaults:
       run:
