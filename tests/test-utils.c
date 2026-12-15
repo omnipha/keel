@@ -17,7 +17,7 @@ test_phoc_utils_compute_scale (void)
 
   /* OnePlus 6: size 68 x 145 mm / mode 1080 x 2280 px */
   scale = phoc_utils_compute_scale (68, 145, 1080, 2280);
-  g_assert_cmpfloat (scale, ==, 99.0);
+  g_assert_cmpfloat (scale, ==, 3.0);
 
   /* Librem 5: size 65 x 130 mm / mode 720 x 1440 px */
   scale = phoc_utils_compute_scale (65, 130, 720, 1440);
