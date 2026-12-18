@@ -27,7 +27,8 @@ G_BEGIN_DECLS
 
 G_DECLARE_FINAL_TYPE (PhocCursor, phoc_cursor, PHOC, CURSOR, GObject)
 
-#define PHOC_SHELL_REVEAL_TOUCH_THRESHOLD 10
+#define PHOC_SHELL_REVEAL_TOUCH_THRESHOLD 40
+#define PHOC_SHELL_REVEAL_BOTTOM_EDGE_THRESHOLD 180
 #define PHOC_SHELL_REVEAL_POINTER_THRESHOLD 0
 #define PHOC_EDGE_SNAP_THRESHOLD 20
 
@@ -144,5 +145,6 @@ void        phoc_cursor_set_xcursor_theme (PhocCursor *self, const char *theme, 
 void        phoc_cursor_configure_xcursor (PhocCursor *self);
 
 GHashTable *phoc_cursor_get_touch_points (PhocCursor *self);
+int         phoc_cursor_get_bottom_edge_threshold (PhocOutput *output);
 
 G_END_DECLS

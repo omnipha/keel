@@ -1,3 +1,15 @@
+keel (0.59.0-1omnipha9) trixie; urgency=medium
+
+  * Widen bottom-edge reveal/drag activation zone (default 180 logical px /
+    15%% output height, configurable via [core] bottom-edge-threshold in
+    keel.ini), fall back to bottom-anchored draggable layer surface in
+    on_drag_begin()/on_swipe() when no top-layer surface is hit, accept
+    bottom-edge zone drags in phoc_draggable_layer_surface_drag_start() and
+    fling(), and cancel underlying client touches when drag engages
+    (omnipha/linux-qualcomm-sm7635#56).
+
+ -- Omnipha Contributors <dev@omnipha.invalid>  Fri, 18 Dec 2026 01:12:00 +0100
+
 keel (0.59.0-1omnipha8) trixie; urgency=medium
 
   * Guard empty app-id and load display panels from XDG data dirs (#23),

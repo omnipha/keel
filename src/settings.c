@@ -162,6 +162,8 @@ config_ini_handler (PhocConfig *config, const char *section, const char *name, c
       } else {
         g_critical ("got unknown xwayland value: %s", value);
       }
+    } else if (strcmp (name, "bottom-edge-threshold") == 0) {
+      config->bottom_edge_threshold = strtol (value, NULL, 10);
     } else {
       g_critical ("got unknown core config: %s", name);
     }
@@ -269,6 +271,7 @@ phoc_config_new_from_keyfile (GKeyFile *keyfile)
 
   config->xwayland = true;
   config->xwayland_lazy = true;
+  config->bottom_edge_threshold = -1;
 
   sections = g_key_file_get_groups (keyfile, NULL);
   for (int i = 0; i < g_strv_length (sections); i++) {

@@ -10,6 +10,7 @@
 
 #include "phoc-config.h"
 
+#include "cursor.h"
 #include "layer-shell.h"
 #include "layer-shell-effects.h"
 #include "server.h"
@@ -1402,6 +1403,30 @@ point_is_handle (PhocDraggableLayerSurface *drag_surface, double lx, double ly)
 }
 
 
+static gboolean
+point_in_bottom_edge_zone (PhocDraggableLayerSurface *drag_surface, double lx, double ly)
+{
+  PhocDesktop *desktop = phoc_server_get_desktop (phoc_server_get_default ());
+  struct wlr_layer_surface_v1 *wlr_layer_surface = drag_surface->layer_surface->layer_surface;
+  struct wlr_box output_box;
+  PhocOutput *output;
+  int threshold;
+
+  if (wlr_layer_surface->current.anchor != PHOC_LAYER_SHELL_EFFECT_DRAG_FROM_BOTTOM ||
+      !wlr_layer_surface->output)
+    return FALSE;
+
+  output = PHOC_OUTPUT (wlr_layer_surface->output->data);
+  if (!output)
+    return FALSE;
+
+  wlr_output_layout_get_box (desktop->layout, wlr_layer_surface->output, &output_box);
+  threshold = phoc_cursor_get_bottom_edge_threshold (output);
+
+  return ly >= output_box.y + output_box.height - threshold;
+}
+
+
 PhocDraggableSurfaceState
 phoc_draggable_layer_surface_drag_start (PhocDraggableLayerSurface *drag_surface, double lx, double ly)
 {
@@ -1429,7 +1454,8 @@ phoc_draggable_layer_surface_drag_start (PhocDraggableLayerSurface *drag_surface
     g_assert_not_reached ();
     break;
   }
-  is_handle = point_is_handle (drag_surface, lx, ly);
+  is_handle = point_is_handle (drag_surface, lx, ly) ||
+              point_in_bottom_edge_zone (drag_surface, lx, ly);
 
   /* The user "caught" the surface during an animation */
   if (drag_surface->state == PHOC_DRAGGABLE_SURFACE_STATE_ANIMATING) {
@@ -1667,8 +1693,9 @@ phoc_draggable_layer_surface_fling (PhocDraggableLayerSurface *drag_surface,
   g_assert (PHOC_IS_LAYER_SURFACE (drag_surface->layer_surface));
   wlr_layer_surface = drag_surface->layer_surface->layer_surface;
 
-  /* Only accept fling in the drag area */
-  if (!point_is_handle (drag_surface, lx, ly))
+  /* Only accept fling in the drag area or widened bottom-edge zone */
+  if (!point_is_handle (drag_surface, lx, ly) &&
+      !point_in_bottom_edge_zone (drag_surface, lx, ly))
     return FALSE;
 
   /* Reject too low velocity */

@@ -42,6 +42,7 @@ typedef struct _PhocOutputConfig {
 typedef struct _PhocConfig {
   bool             xwayland;
   bool             xwayland_lazy;
+  int              bottom_edge_threshold;
 
   GSList          *outputs;
 
