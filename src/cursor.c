@@ -867,7 +867,8 @@ phoc_handle_shell_reveal (struct wlr_surface *surface, double lx, double ly, int
       }
     }
 
-    if (wlr_layer_surface_v1_try_from_wlr_surface (iter))
+    struct wlr_layer_surface_v1 *wlr_layer = wlr_layer_surface_v1_try_from_wlr_surface (iter);
+    if (wlr_layer && wlr_layer->current.layer >= ZWLR_LAYER_SHELL_V1_LAYER_TOP)
       return false;
   }
 
@@ -1106,19 +1107,22 @@ on_drag_begin (PhocGesture *gesture, double lx, double ly, PhocCursor *self)
   PhocDesktop *desktop = phoc_server_get_desktop (phoc_server_get_default ());
   PhocLayerSurface *layer_surface;
   PhocCursorPrivate *priv = phoc_cursor_get_instance_private (self);
-  PhocDraggableLayerSurface *drag_surface;
+  PhocDraggableLayerSurface *drag_surface = NULL;
 
   PhocOutput *output = NULL;
+  bool edge_fallback = false;
 
   g_assert (PHOC_IS_GESTURE (gesture));
   g_assert (PHOC_IS_CURSOR (self));
 
   priv->drag_surface = NULL;
   layer_surface = phoc_desktop_layer_surface_at (desktop, lx, ly, NULL, NULL);
-  if (layer_surface) {
+  if (layer_surface)
     drag_surface = phoc_desktop_get_draggable_layer_surface (desktop, layer_surface);
-  } else {
+
+  if (!drag_surface && (!layer_surface || layer_surface->layer < ZWLR_LAYER_SHELL_V1_LAYER_TOP)) {
     drag_surface = phoc_cursor_find_bottom_edge_drag_surface (desktop, lx, ly, &output);
+    edge_fallback = (drag_surface != NULL);
   }
   if (!drag_surface)
     return;
@@ -1127,7 +1131,7 @@ on_drag_begin (PhocGesture *gesture, double lx, double ly, PhocCursor *self)
       PHOC_DRAGGABLE_SURFACE_STATE_REJECTED) {
     priv->drag_surface = NULL;
   } else {
-    if (!layer_surface && output && output->fullscreen_view)
+    if (edge_fallback && output && output->fullscreen_view)
       phoc_output_force_shell_reveal (output, true);
     priv->drag_surface = drag_surface;
   }
@@ -1211,7 +1215,7 @@ on_swipe (PhocGestureSwipe *swipe_gesture, double vx, double vy, gpointer data)
   PhocCursor *self = PHOC_CURSOR (data);
   PhocDesktop *desktop = phoc_server_get_desktop (phoc_server_get_default ());
   PhocLayerSurface *layer_surface;
-  PhocDraggableLayerSurface *drag_surface;
+  PhocDraggableLayerSurface *drag_surface = NULL;
   PhocEventSequence *sequence;
   double lx, ly;
 
@@ -1224,9 +1228,10 @@ on_swipe (PhocGestureSwipe *swipe_gesture, double vx, double vy, gpointer data)
   }
 
   layer_surface = phoc_desktop_layer_surface_at (desktop, lx, ly, NULL, NULL);
-  if (layer_surface) {
+  if (layer_surface)
     drag_surface = phoc_desktop_get_draggable_layer_surface (desktop, layer_surface);
-  } else {
+
+  if (!drag_surface && (!layer_surface || layer_surface->layer < ZWLR_LAYER_SHELL_V1_LAYER_TOP)) {
     drag_surface = phoc_cursor_find_bottom_edge_drag_surface (desktop, lx, ly, NULL);
     if (drag_surface)
       layer_surface = phoc_draggable_layer_surface_get_layer_surface (drag_surface);

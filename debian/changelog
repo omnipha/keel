@@ -1,3 +1,12 @@
+keel (0.59.0-1omnipha10) trixie; urgency=medium
+
+  * Fall back to bottom-edge draggable layer surface in on_drag_begin(),
+    on_swipe(), and phoc_handle_shell_reveal() even when a background or
+    bottom layer surface (e.g. phosh wallpaper) is underneath the touch point
+    (omnipha/linux-qualcomm-sm7635#56).
+
+ -- Omnipha Contributors <dev@omnipha.invalid>  Fri, 18 Dec 2026 01:55:00 +0100
+
 keel (0.59.0-1omnipha9) trixie; urgency=medium
 
   * Widen bottom-edge reveal/drag activation zone (default 180 logical px /
