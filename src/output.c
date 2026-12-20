@@ -1978,6 +1978,14 @@ phoc_output_config_head_to_output_config (PhocOutput                            
 
 
 static gboolean
+leave_output_iter (PhocDesktop *desktop, PhocView *view, gpointer user_data)
+{
+  phoc_view_leave_output (view, PHOC_OUTPUT (user_data));
+  return TRUE;
+}
+
+
+static gboolean
 output_manager_apply_config (PhocDesktop                        *desktop,
                              struct wlr_output_configuration_v1 *wlr_config_v1,
                              gboolean                            test_only,
@@ -2005,6 +2013,14 @@ output_manager_apply_config (PhocDesktop                        *desktop,
     if (test_only) {
       ok &= wlr_output_test_state (wlr_output, &pending);
     } else {
+      PhocOutput *output = PHOC_OUTPUT (wlr_output->data);
+
+      if (output && output->fullscreen_view)
+        phoc_view_set_fullscreen (output->fullscreen_view, false, NULL);
+
+      if (output)
+        phoc_desktop_for_each_view (desktop, leave_output_iter, output);
+
       wlr_output_layout_remove (desktop->layout, wlr_output);
       ok &= wlr_output_commit_state (wlr_output, &pending);
     }

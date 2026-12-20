@@ -419,8 +419,7 @@ phoc_desktop_view_check_visibility (PhocDesktop *self, PhocView *view)
 
 
 struct move_to_layout_space_data {
-  double center_x;
-  double center_y;
+  PhocOutput *output;
 };
 
 
@@ -429,12 +428,22 @@ move_to_layout_space_iter (PhocDesktop *self, PhocView *view, gpointer user_data
 {
   struct move_to_layout_space_data *data = user_data;
   struct wlr_box box;
+  double cx, cy;
 
-  phoc_view_get_box (view, &box);
-  if (wlr_output_layout_intersects (self->layout, NULL, &box))
+  if (!phoc_view_is_mapped (view))
     return TRUE;
 
-  phoc_view_move (view, data->center_x - box.width / 2, data->center_y - box.height / 2);
+  phoc_view_get_box (view, &box);
+  cx = box.x + (double)box.width / 2.0;
+  cy = box.y + (double)box.height / 2.0;
+  if (wlr_output_layout_intersects (self->layout, NULL, &box) &&
+      wlr_output_layout_output_at (self->layout, cx, cy) != NULL)
+    return TRUE;
+
+  if (phoc_view_is_fullscreen (view))
+    phoc_view_set_fullscreen (view, true, data->output);
+  else
+    phoc_view_arrange (view, data->output, TRUE);
   return TRUE;
 }
 
@@ -444,8 +453,7 @@ handle_layout_change (struct wl_listener *listener, void *data)
 {
   PhocDesktop *self;
   struct wlr_output *center_output;
-  struct wlr_box center_output_box;
-  double center_x, center_y;
+  PhocOutput *fallback_output = NULL;
   PhocOutput *output;
 
   self = wl_container_of (listener, self, layout_change);
@@ -453,17 +461,18 @@ handle_layout_change (struct wl_listener *listener, void *data)
   if (center_output == NULL)
     return;
 
-  wlr_output_layout_get_box (self->layout, center_output, &center_output_box);
-  center_x = center_output_box.x + center_output_box.width / 2;
-  center_y = center_output_box.y + center_output_box.height / 2;
+  fallback_output = phoc_desktop_get_builtin_output (self);
+  if (!fallback_output || !wlr_output_layout_get (self->layout, fallback_output->wlr_output))
+    fallback_output = PHOC_OUTPUT (center_output->data);
 
   /* Make sure all views are on an existing output */
-  phoc_desktop_for_each_view (self,
-                              move_to_layout_space_iter,
-                               (gpointer)&(struct move_to_layout_space_data) {
-                                 .center_x = center_x,
-                                 .center_y = center_y,
-                               });
+  if (fallback_output) {
+    phoc_desktop_for_each_view (self,
+                                move_to_layout_space_iter,
+                                (gpointer)&(struct move_to_layout_space_data) {
+                                  .output = fallback_output,
+                                });
+  }
 
   /* Damage all outputs since the move above damaged old layout space */
   wl_list_for_each (output, &self->outputs, link)
@@ -557,6 +566,14 @@ on_enable_animations_changed (PhocDesktop *self,
 }
 
 
+static gboolean
+leave_destroyed_output_iter (PhocDesktop *self, PhocView *view, gpointer user_data)
+{
+  phoc_view_leave_output (view, PHOC_OUTPUT (user_data));
+  return TRUE;
+}
+
+
 static void
 on_output_destroyed (PhocDesktop *self, PhocOutput *destroyed_output)
 {
@@ -567,6 +584,7 @@ on_output_destroyed (PhocDesktop *self, PhocOutput *destroyed_output)
   g_assert (PHOC_IS_DESKTOP (self));
   g_assert (PHOC_IS_OUTPUT (destroyed_output));
 
+  phoc_desktop_for_each_view (self, leave_destroyed_output_iter, destroyed_output);
   wlr_output_layout_remove (self->layout, phoc_output_get_wlr_output (destroyed_output));
 
   g_hash_table_iter_init (&iter, self->input_output_map);

@@ -1,3 +1,15 @@
+keel (0.59.0-1omnipha11) trixie; urgency=medium
+
+  * Bump phosh_private to version 9 and add move_to_output(toplevel, output)
+    backed by phoc_view_move_to_output(), reuse it in
+    phoc_view_move_to_next_output() using view center coordinates,
+    unfullscreen and leave views cleanly on disabled/destroyed outputs, and
+    re-arrange views stranded outside active layout outputs onto the built-in
+    (or center) fallback output at its usable size
+    (omnipha/linux-qualcomm-sm8350#178).
+
+ -- Omnipha Contributors <dev@omnipha.invalid>  Sun, 20 Dec 2026 22:30:00 +0000
+
 keel (0.59.0-1omnipha10) trixie; urgency=medium
 
   * Fall back to bottom-edge draggable layer surface in on_drag_begin(),

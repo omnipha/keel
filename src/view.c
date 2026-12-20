@@ -1123,30 +1123,46 @@ phoc_view_set_fullscreen (PhocView *self, bool fullscreen, PhocOutput *output)
 }
 
 
+void
+phoc_view_leave_output (PhocView *self, PhocOutput *output)
+{
+  PhocViewPrivate *priv;
+
+  g_return_if_fail (PHOC_IS_VIEW (self));
+  g_return_if_fail (PHOC_IS_OUTPUT (output));
+  priv = phoc_view_get_instance_private (self);
+
+  if (!output->wlr_output)
+    return;
+
+  if (phoc_view_is_mapped (self))
+    phoc_view_for_each_surface (self, surface_send_leave_iterator, output->wlr_output);
+
+  if (priv->toplevel_handle)
+    wlr_foreign_toplevel_handle_v1_output_leave (priv->toplevel_handle, output->wlr_output);
+}
+
+
 bool
-phoc_view_move_to_next_output (PhocView *self, enum wlr_direction direction)
+phoc_view_move_to_output (PhocView *self, PhocOutput *output)
 {
   PhocDesktop *desktop = phoc_server_get_desktop (phoc_server_get_default ());
   struct wlr_output_layout *layout = desktop->layout;
   const struct wlr_output_layout_output *l_output;
-  PhocOutput *output;
-  struct wlr_output *new_output;
   struct wlr_box usable_area;
   double x, y;
 
-  output = phoc_view_get_output (self);
-  if (!output)
+  g_return_val_if_fail (PHOC_IS_VIEW (self), false);
+  g_return_val_if_fail (PHOC_IS_OUTPUT (output), false);
+
+  if (!output->wlr_output)
     return false;
 
-  /* Use current view's x,y as ref_lx, ref_ly */
-  new_output = wlr_output_layout_adjacent_output (layout, direction, output->wlr_output,
-                                                  self->box.x, self->box.y);
-  if (!new_output)
+  l_output = wlr_output_layout_get (layout, output->wlr_output);
+  if (!l_output)
     return false;
 
-  output = PHOC_OUTPUT (new_output->data);
   usable_area = output->usable_area;
-  l_output = wlr_output_layout_get (desktop->layout, new_output);
 
   /* Update saved position to the new output */
   x = usable_area.x + l_output->x + usable_area.width / 2 - self->saved.width / 2;
@@ -1156,12 +1172,36 @@ phoc_view_move_to_next_output (PhocView *self, enum wlr_direction direction)
   self->saved.y = y;
 
   if (phoc_view_is_fullscreen (self)) {
-    phoc_view_set_fullscreen (self, true, PHOC_OUTPUT (new_output->data));
+    phoc_view_set_fullscreen (self, true, output);
     return true;
   }
 
   phoc_view_arrange (self, output, TRUE);
   return true;
+}
+
+
+bool
+phoc_view_move_to_next_output (PhocView *self, enum wlr_direction direction)
+{
+  PhocDesktop *desktop = phoc_server_get_desktop (phoc_server_get_default ());
+  struct wlr_output_layout *layout = desktop->layout;
+  struct wlr_box view_box;
+  PhocOutput *output;
+  struct wlr_output *new_output;
+
+  output = phoc_view_get_output (self);
+  if (!output)
+    return false;
+
+  phoc_view_get_box (self, &view_box);
+  new_output = wlr_output_layout_adjacent_output (layout, direction, output->wlr_output,
+                                                  self->box.x + (double)view_box.width / 2,
+                                                  self->box.y + (double)view_box.height / 2);
+  if (!new_output || !new_output->data)
+    return false;
+
+  return phoc_view_move_to_output (self, PHOC_OUTPUT (new_output->data));
 }
 
 

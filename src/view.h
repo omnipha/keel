@@ -169,6 +169,8 @@ void                  phoc_view_get_geometry (PhocView *self, struct wlr_box *bo
 PhocView *            phoc_view_get_root (PhocView *self);
 
 void                  phoc_view_move (PhocView *self, double x, double y);
+void                  phoc_view_leave_output (PhocView *self, PhocOutput *output);
+bool                  phoc_view_move_to_output (PhocView *self, PhocOutput *output);
 bool                  phoc_view_move_to_next_output (PhocView *self, enum wlr_direction direction);
 void                  phoc_view_move_to_corner (PhocView *self, PhocViewCorner corner);
 void                  phoc_view_move_resize (PhocView *self,

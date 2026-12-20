@@ -92,7 +92,7 @@ static PhocPhoshPrivateStartupTracker *   phoc_phosh_private_startup_tracker_fro
 static PhocPhoshThumbnail *               phoc_phosh_private_thumbnail_from_resource (
   struct wl_resource *resource);
 
-#define PHOSH_PRIVATE_VERSION 8
+#define PHOSH_PRIVATE_VERSION 9
 
 
 static void
@@ -770,6 +770,37 @@ handle_set_shell_state (struct wl_client               *client,
 
 
 static void
+handle_move_to_output (struct wl_client   *client,
+                       struct wl_resource *phosh_private_resource,
+                       struct wl_resource *toplevel_resource,
+                       struct wl_resource *output_resource)
+{
+  struct wlr_foreign_toplevel_handle_v1 *toplevel_handle;
+  struct wlr_output *wlr_output;
+  PhocView *view;
+  PhocOutput *output;
+
+  toplevel_handle = wl_resource_get_user_data (toplevel_resource);
+  if (!toplevel_handle || !toplevel_handle->data)
+    return;
+
+  view = toplevel_handle->data;
+  if (!PHOC_IS_VIEW (view))
+    return;
+
+  wlr_output = wlr_output_from_resource (output_resource);
+  if (!wlr_output || !wlr_output->data)
+    return;
+
+  output = wlr_output->data;
+  if (!PHOC_IS_OUTPUT (output))
+    return;
+
+  phoc_view_move_to_output (view, output);
+}
+
+
+static void
 phosh_handle_resource_destroy (struct wl_resource *resource)
 {
   PhocPhoshPrivate *phosh = wl_resource_get_user_data (resource);
@@ -793,6 +824,7 @@ static const struct phosh_private_interface phosh_private_impl = {
   handle_get_startup_tracker,  /* interface */
   handle_set_shell_state,      /* request */
   handle_add_thumbnail_view,   /* interface */
+  handle_move_to_output,       /* request */
 };
 
 
