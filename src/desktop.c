@@ -1228,6 +1228,27 @@ phoc_desktop_get_draggable_layer_surface (PhocDesktop *self, PhocLayerSurface *l
     priv->layer_shell_effects, layer_surface);
 }
 
+
+PhocDraggableLayerSurface *
+phoc_desktop_get_top_edge_draggable_layer_surface (PhocDesktop      *self,
+                                                   double            lx,
+                                                   double            ly,
+                                                   PhocLayerSurface *hit_layer_surface)
+{
+  PhocDesktopPrivate *priv;
+  PhocOutput *output;
+
+  g_assert (PHOC_IS_DESKTOP (self));
+
+  output = phoc_desktop_layout_get_output (self, lx, ly);
+  if (!output)
+    return NULL;
+
+  priv = phoc_desktop_get_instance_private (self);
+  return phoc_layer_shell_effects_get_top_edge_draggable_layer_surface (
+    priv->layer_shell_effects, output, lx, ly, hit_layer_surface);
+}
+
 /**
  * phoc_desktop_get_layer_surface_stacks:
  * @self: The desktop

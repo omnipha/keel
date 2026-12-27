@@ -174,6 +174,12 @@ PhocLayerSurface *      phoc_desktop_layer_surface_at            (PhocDesktop *s
 PhocDraggableLayerSurface *
                         phoc_desktop_get_draggable_layer_surface (PhocDesktop *self,
                                                                   PhocLayerSurface *layer_surface);
+PhocDraggableLayerSurface *
+                        phoc_desktop_get_top_edge_draggable_layer_surface (
+                                                                  PhocDesktop      *self,
+                                                                  double            lx,
+                                                                  double            ly,
+                                                                  PhocLayerSurface *hit_layer_surface);
 GSList *                phoc_desktop_get_layer_surface_stacks    (PhocDesktop *self);
 
 PhocGtkShell *          phoc_desktop_get_gtk_shell               (PhocDesktop *self);
