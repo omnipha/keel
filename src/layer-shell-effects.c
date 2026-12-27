@@ -1199,6 +1199,7 @@ on_output_frame_callback (PhocAnimatable *animatable, guint64 last_frame, gpoint
 
   apply_margin (drag_surface, margin);
   phoc_layer_shell_arrange (output);
+  drag_surface->geo = layer_surface->geo;
   /* FIXME: way too much damage */
   phoc_output_damage_whole (output);
 
@@ -1360,6 +1361,7 @@ accept_drag (PhocDraggableLayerSurface *drag_surface,
 
   zphoc_draggable_layer_surface_v1_send_dragged (drag_surface->resource, margin);
   phoc_layer_shell_arrange (output);
+  drag_surface->geo = drag_surface->layer_surface->geo;
 
   /* FIXME: way too much damage */
   phoc_output_damage_whole (output);
@@ -1378,18 +1380,18 @@ point_is_handle (PhocDraggableLayerSurface *drag_surface, double lx, double ly)
 
   wlr_output_layout_get_box (desktop->layout, wlr_layer_surface->output, &output_box);
 
-  sx = lx - drag_surface->geo.x - output_box.x;
-  sy = ly - drag_surface->geo.y - output_box.y;
+  sx = lx - drag_surface->layer_surface->geo.x - output_box.x;
+  sy = ly - drag_surface->layer_surface->geo.y - output_box.y;
 
   switch (wlr_layer_surface->current.anchor) {
   case PHOC_LAYER_SHELL_EFFECT_DRAG_FROM_TOP:
-    return sy > drag_surface->current.drag_handle;
+    return sy >= drag_surface->current.drag_handle;
     break;
   case PHOC_LAYER_SHELL_EFFECT_DRAG_FROM_BOTTOM:
     return sy < drag_surface->current.drag_handle;
     break;
   case PHOC_LAYER_SHELL_EFFECT_DRAG_FROM_LEFT:
-    return sx > drag_surface->current.drag_handle;
+    return sx >= drag_surface->current.drag_handle;
     break;
   case PHOC_LAYER_SHELL_EFFECT_DRAG_FROM_RIGHT:
     return sx < drag_surface->current.drag_handle;
@@ -1549,23 +1551,43 @@ phoc_draggable_layer_surface_drag_update (PhocDraggableLayerSurface *drag_surfac
 
   switch (wlr_layer_surface->current.anchor) {
   case PHOC_LAYER_SHELL_EFFECT_DRAG_FROM_TOP:
-    accept = (wlr_layer_surface->current.margin.top == drag_surface->current.unfolded) ? off_y < 0 : true;
+    if ((int32_t)wlr_layer_surface->current.margin.top == drag_surface->current.unfolded)
+      accept = off_y < 0;
+    else if ((int32_t)wlr_layer_surface->current.margin.top == drag_surface->current.folded)
+      accept = off_y > 0;
+    else
+      accept = true;
     break;
   case PHOC_LAYER_SHELL_EFFECT_DRAG_FROM_BOTTOM:
-    accept = (wlr_layer_surface->current.margin.bottom == drag_surface->current.unfolded) ? off_y > 0 : true;
+    if ((int32_t)wlr_layer_surface->current.margin.bottom == drag_surface->current.unfolded)
+      accept = off_y > 0;
+    else if ((int32_t)wlr_layer_surface->current.margin.bottom == drag_surface->current.folded)
+      accept = off_y < 0;
+    else
+      accept = true;
     break;
   case PHOC_LAYER_SHELL_EFFECT_DRAG_FROM_LEFT:
-    accept = (wlr_layer_surface->current.margin.left == drag_surface->current.unfolded) ? off_x < 0 : true;
+    if ((int32_t)wlr_layer_surface->current.margin.left == drag_surface->current.unfolded)
+      accept = off_x < 0;
+    else if ((int32_t)wlr_layer_surface->current.margin.left == drag_surface->current.folded)
+      accept = off_x > 0;
+    else
+      accept = true;
     break;
   case PHOC_LAYER_SHELL_EFFECT_DRAG_FROM_RIGHT:
-    accept = (wlr_layer_surface->current.margin.right == drag_surface->current.unfolded) ? off_x > 0 : true;
+    if ((int32_t)wlr_layer_surface->current.margin.right == drag_surface->current.unfolded)
+      accept = off_x > 0;
+    else if ((int32_t)wlr_layer_surface->current.margin.right == drag_surface->current.folded)
+      accept = off_x < 0;
+    else
+      accept = true;
     break;
   default:
     g_assert_not_reached ();
     break;
   }
 
-  /* Moved far enough but is it the right direction when unfolded? */
+  /* Moved far enough but is it the right direction when unfolded or folded? */
   if (drag_surface->state == PHOC_DRAGGABLE_SURFACE_STATE_PENDING && !accept) {
     apply_state (drag_surface, PHOC_DRAGGABLE_SURFACE_STATE_REJECTED);
     return drag_surface->state;
@@ -1630,6 +1652,13 @@ phoc_draggable_layer_surface_drag_end (PhocDraggableLayerSurface *drag_surface,
 
   if (!wlr_output)
     return;
+
+  if (drag_surface->state != PHOC_DRAGGABLE_SURFACE_STATE_DRAGGING) {
+    drag_surface->drag.pending_accept = 0;
+    drag_surface->drag.pending_reject = 0;
+    apply_state (drag_surface, PHOC_DRAGGABLE_SURFACE_STATE_NONE);
+    return;
+  }
 
   output = PHOC_OUTPUT (wlr_output->data);
   g_assert (PHOC_IS_OUTPUT (output));
@@ -1765,6 +1794,107 @@ phoc_layer_shell_effects_get_draggable_layer_surface_from_layer_surface (
   g_return_val_if_fail (PHOC_IS_LAYER_SURFACE (layer_surface), NULL);
 
   return g_hash_table_lookup (self->drag_surfaces_by_layer_surface, layer_surface);
+}
+
+
+gboolean
+phoc_draggable_layer_surface_is_from_top (PhocDraggableLayerSurface *drag_surface)
+{
+  g_return_val_if_fail (drag_surface != NULL, FALSE);
+
+  if (!drag_surface->layer_surface)
+    return FALSE;
+
+  return drag_surface->layer_surface->layer_surface->current.anchor ==
+         PHOC_LAYER_SHELL_EFFECT_DRAG_FROM_TOP;
+}
+
+
+gboolean
+phoc_draggable_layer_surface_is_from_bottom (PhocDraggableLayerSurface *drag_surface)
+{
+  g_return_val_if_fail (drag_surface != NULL, FALSE);
+
+  if (!drag_surface->layer_surface)
+    return FALSE;
+
+  return drag_surface->layer_surface->layer_surface->current.anchor ==
+         PHOC_LAYER_SHELL_EFFECT_DRAG_FROM_BOTTOM;
+}
+
+/**
+ * phoc_layer_shell_effects_get_top_edge_draggable_layer_surface:
+ * @self: The effects object that tracks the surfaces
+ * @output: The output at the event coordinates
+ * @lx: Event layout X coordinate
+ * @ly: Event layout Y coordinate
+ * @hit_layer_surface: (nullable): The layer surface directly under `(lx, ly)`
+ *
+ * Finds a folded top-anchored draggable layer surface whose top edge-swipe
+ * zone covers `(lx, ly)`, so top-edge swipe-down remains reliable even when
+ * the folded top bar is narrow or sits directly above unfolded home / apps.
+ *
+ * Returns: (transfer none) (nullable): The folded top-edge draggable layer surface
+ */
+PhocDraggableLayerSurface *
+phoc_layer_shell_effects_get_top_edge_draggable_layer_surface (
+  PhocLayerShellEffects *self,
+  PhocOutput            *output,
+  double                 lx,
+  double                 ly,
+  PhocLayerSurface      *hit_layer_surface)
+{
+  PhocDesktop *desktop = phoc_server_get_desktop (phoc_server_get_default ());
+  struct wlr_box output_box;
+
+  g_return_val_if_fail (PHOC_IS_LAYER_SHELL_EFFECTS (self), NULL);
+  g_return_val_if_fail (PHOC_IS_OUTPUT (output), NULL);
+
+  if (output->fullscreen_view && !phoc_output_has_shell_revealed (output))
+    return NULL;
+
+  wlr_output_layout_get_box (desktop->layout, output->wlr_output, &output_box);
+
+  for (GSList *l = self->drag_surfaces; l; l = l->next) {
+    PhocDraggableLayerSurface *drag_surface = l->data;
+    struct wlr_layer_surface_v1 *wlr_ls;
+
+    if (!drag_surface->layer_surface || !phoc_layer_surface_get_mapped (drag_surface->layer_surface))
+      continue;
+
+    if (hit_layer_surface == drag_surface->layer_surface)
+      continue;
+
+    wlr_ls = drag_surface->layer_surface->layer_surface;
+    if (wlr_ls->output != output->wlr_output)
+      continue;
+
+    if (drag_surface->current.drag_mode == ZPHOC_DRAGGABLE_LAYER_SURFACE_V1_DRAG_MODE_NONE)
+      continue;
+
+    if (drag_surface->state != PHOC_DRAGGABLE_SURFACE_STATE_NONE)
+      continue;
+
+    if (hit_layer_surface && hit_layer_surface->layer > drag_surface->layer_surface->layer)
+      continue;
+
+    if (wlr_ls->current.anchor != PHOC_LAYER_SHELL_EFFECT_DRAG_FROM_TOP)
+      continue;
+
+    if ((int32_t)wlr_ls->current.margin.top != drag_surface->current.folded)
+      continue;
+
+    if (ly < output_box.y || ly >= output_box.y + PHOC_DRAG_TOP_EDGE_SWIPE_HEIGHT)
+      continue;
+
+    if (drag_surface->current.drag_mode == ZPHOC_DRAGGABLE_LAYER_SURFACE_V1_DRAG_MODE_HANDLE &&
+        !point_is_handle (drag_surface, lx, ly))
+      continue;
+
+    return drag_surface;
+  }
+
+  return NULL;
 }
 
 /**

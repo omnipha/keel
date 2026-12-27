@@ -56,6 +56,8 @@ typedef enum {
 
 #define PHOC_TYPE_LAYER_SHELL_EFFECTS (phoc_layer_shell_effects_get_type ())
 
+#define PHOC_DRAG_TOP_EDGE_SWIPE_HEIGHT 64
+
 G_DECLARE_FINAL_TYPE (PhocLayerShellEffects, phoc_layer_shell_effects, PHOC, LAYER_SHELL_EFFECTS, GObject)
 
 typedef enum _AnimDir {
@@ -74,6 +76,14 @@ struct wl_global      *phoc_layer_shell_effects_get_global      (PhocLayerShellE
 /* Drag */
 PhocDraggableLayerSurface *phoc_layer_shell_effects_get_draggable_layer_surface_from_layer_surface (
   PhocLayerShellEffects *self, PhocLayerSurface *layer_surface);
+PhocDraggableLayerSurface *phoc_layer_shell_effects_get_top_edge_draggable_layer_surface (
+  PhocLayerShellEffects *self,
+  PhocOutput            *output,
+  double                 lx,
+  double                 ly,
+  PhocLayerSurface      *hit_layer_surface);
+gboolean                 phoc_draggable_layer_surface_is_from_top    (PhocDraggableLayerSurface *drag_surface);
+gboolean                 phoc_draggable_layer_surface_is_from_bottom (PhocDraggableLayerSurface *drag_surface);
 
 PhocLayerSurface        *phoc_draggable_layer_surface_get_layer_surface (PhocDraggableLayerSurface *drag_surface);
 PhocDraggableSurfaceState phoc_draggable_layer_surface_drag_start  (PhocDraggableLayerSurface *drag_surface,
